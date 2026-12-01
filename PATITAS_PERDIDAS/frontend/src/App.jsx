@@ -604,4 +604,1185 @@ function EventDetailModal({ post, foundations, onClose }) {
       </motion.div>
     </motion.div>
   );
+
+  // ─── Publish Modal ────────────────────────────────────────────────────────────
+function PublishModal({ isFoundation, isLoggedIn, onSelect, onClose, onLogin }) {
+  const options = [
+    {
+      type: "lost",
+      icon: <PawPrint className="w-8 h-8" />,
+      label: "Perdí o encontré una mascota",
+      desc: "Publica un reporte y activa la red comunitaria de búsqueda de Bogotá.",
+      who: "Disponible para cualquier usuario registrado",
+      color: TERRA,
+      available: isLoggedIn,
+    },
+    {
+      type: "adoption",
+      icon: <HandHeart className="w-8 h-8" />,
+      label: "Poner en adopción / Registrar rescate",
+      desc: "Publica una mascota rescatada y ayúdala a encontrar un hogar responsable.",
+      who: isFoundation ? "Disponible para tu fundación" : "Solo para fundaciones verificadas",
+      color: GREEN,
+      available: isFoundation,
+    },
+    ...(isFoundation ? [{
+      type: "event",
+      icon: <Megaphone className="w-8 h-8" />,
+      label: "Publicar evento o campaña",
+      desc: "Comparte jornadas de adopción, campañas de esterilización y más con la comunidad.",
+      who: "Exclusivo para fundaciones",
+      color: GREEN_D,
+      available: true,
+    }] : []),
+  ];
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+      style={{ backgroundColor: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
+      onClick={onClose}>
+      <motion.div initial={{ y: 60, scale: 0.97 }} animate={{ y: 0, scale: 1 }} exit={{ y: 60, scale: 0.97 }}
+        transition={{ type: "spring", damping: 26, stiffness: 300 }}
+        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl"
+        style={{ backgroundColor: WHITE, maxHeight: "92vh", overflowY: "auto" }}
+        onClick={e => e.stopPropagation()}>
+
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 flex items-start justify-between" style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <div>
+            <h2 className="text-xl font-bold" style={{ color: TEXT, fontFamily: "'Fraunces', serif" }}>Nueva publicación</h2>
+            <p className="text-xs mt-0.5" style={{ color: TEXT_S }}>¿Qué tipo de publicación deseas crear?</p>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:opacity-70"
+            style={{ backgroundColor: BG2 }}>
+            <X className="w-4 h-4" style={{ color: TEXT_S }} />
+          </button>
+        </div>
+
+        {/* Options */}
+        <div className="p-5 flex flex-col gap-3">
+          {!isLoggedIn && (
+            <div className="p-4 rounded-2xl flex items-start gap-3" style={{ backgroundColor: `${TERRA}10`, border: `1px solid ${TERRA}30` }}>
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: TERRA }} />
+              <div>
+                <p className="text-xs font-bold mb-0.5" style={{ color: TERRA_D }}>Inicia sesión primero</p>
+                <p className="text-xs leading-relaxed" style={{ color: TERRA_D }}>
+                  Debes estar registrado para publicar reportes.{" "}
+                  <button onClick={onLogin} className="font-bold underline">Iniciar sesión →</button>
+                </p>
+              </div>
+            </div>
+          )}
+
+          {options.map(({ type, icon, label, desc, who, color, available }) => (
+            <motion.button key={type}
+              whileHover={available ? { x: 4 } : {}}
+              whileTap={available ? { scale: 0.98 } : {}}
+              onClick={() => available ? onSelect(type) : undefined}
+              disabled={!available}
+              className="flex items-start gap-4 p-4 rounded-2xl text-left transition-all"
+              style={{
+                backgroundColor: available ? WHITE : BG,
+                border: `1.5px solid ${available ? `${color}35` : BORDER}`,
+                opacity: available ? 1 : 0.6,
+                cursor: available ? "pointer" : "default",
+                boxShadow: available ? "0 2px 12px rgba(0,0,0,0.06)" : "none",
+              }}>
+              {/* Icon */}
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: available ? `${color}15` : BG2, color: available ? color : TEXT_S }}>
+                {icon}
+              </div>
+              {/* Text */}
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm mb-1" style={{ color: available ? TEXT : TEXT_S, fontFamily: "'Fraunces', serif" }}>{label}</p>
+                <p className="text-xs leading-relaxed mb-2" style={{ color: TEXT_S }}>{desc}</p>
+                <div className="flex items-center gap-1.5">
+                  {available
+                    ? <CheckCircle2 style={{ width: 11, height: 11, color }} />
+                    : <Lock style={{ width: 11, height: 11, color: TEXT_S }} />
+                  }
+                  <span className="text-xs font-medium" style={{ color: available ? color : TEXT_S }}>{who}</span>
+                </div>
+              </div>
+              {/* Arrow */}
+              {available && <ArrowRight className="w-4 h-4 shrink-0 self-center" style={{ color }} />}
+            </motion.button>
+          ))}
+
+          {/* Info note */}
+          <div className="p-3.5 rounded-2xl flex items-start gap-2.5" style={{ backgroundColor: BG2, border: `1px solid ${BORDER}` }}>
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: GREEN }} />
+            <p className="text-xs leading-relaxed" style={{ color: GREEN_D }}>
+              <strong>¿Viste una mascota perdida?</strong> Abre cualquier reporte y usa &quot;Informar avistamiento&quot; — no necesitas crear una nueva publicación.
+            </p>
+          </div>
+        </div>
+      </motion.div>
+    </motion.div>
+  );
 }
+
+// ─── Header ───────────────────────────────────────────────────────────────────
+function AppHeader({
+  nav, setNav, screen, setScreen, isLoggedIn, isFoundation, isAdmin,
+  onLogout, onPublish, onDonate,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [guestOpen, setGuestOpen] = useState(false);
+
+  const EXPLORE_NAV = [
+    { id: "estadisticas", label: "Estadísticas",      icon: <BarChart2 className="w-4 h-4" />,  desc: "Reportes y datos por localidad" },
+    { id: "mascotas",     label: "Mascotas perdidas", icon: <PawPrint className="w-4 h-4" />,   desc: "Ver reportes activos en Bogotá" },
+    { id: "fundaciones",  label: "Fundaciones",        icon: <Building2 className="w-4 h-4" />,  desc: "Directorio de fundaciones" },
+    { id: "eventos",      label: "Eventos",            icon: <Megaphone className="w-4 h-4" />,  desc: "Jornadas, ferias y talleres" },
+    { id: "adopciones",   label: "Adopciones",         icon: <HandHeart className="w-4 h-4" />,  desc: "Inicia sesión para ver adopciones", locked: !isLoggedIn },
+  ];
+
+  const NAV = [
+    { id: "inicio",        label: "Inicio",           icon: <Home className="w-4 h-4" /> },
+    { id: "estadisticas",  label: "Datos & Mapa",     icon: <BarChart2 className="w-4 h-4" /> },
+    { id: "mascotas",      label: "Mascotas perdidas",icon: <PawPrint className="w-4 h-4" /> },
+    ...(isLoggedIn ? [{ id: "adopciones", label: "Adopciones", icon: <HandHeart className="w-4 h-4" /> }] : []),
+    { id: "fundaciones",   label: "Fundaciones",      icon: <Building2 className="w-4 h-4" /> },
+    { id: "eventos",       label: "Eventos",          icon: <Megaphone className="w-4 h-4" /> },
+  ];
+
+  const handleNav = (id) => { setNav(id); setScreen("home"); setMenuOpen(false); setGuestOpen(false); };
+
+  return (
+    <header className="sticky top-0 z-30 shadow-sm" style={{ backgroundColor: GREEN_D, borderBottom: `1px solid ${GREEN_D}dd` }}>
+      <div className="max-w-7xl mx-auto px-5 py-3 flex items-center gap-3">
+        {/* Logo + Guest Explore dropdown */}
+        <div className="flex items-center gap-1 mr-3 shrink-0">
+          <button onClick={() => handleNav("inicio")} className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.18)" }}>
+              <PawPrint className="w-4 h-4 text-white" />
+            </div>
+            <span className="font-bold text-white text-sm hidden sm:block" style={{ fontFamily: "'Fraunces', serif", letterSpacing: "-0.02em" }}>
+              Patitas Perdidas
+            </span>
+          </button>
+
+          {/* "Explorar" dropdown — solo para usuarios no autenticados */}
+          {!isLoggedIn && (
+            <div className="relative">
+              <button
+                onClick={() => setGuestOpen(v => !v)}
+                className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold transition-all hover:opacity-90 ml-1"
+                style={{ backgroundColor: guestOpen ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.12)", color: "white" }}
+              >
+                <span className="hidden sm:inline">Explorar</span>
+                <ChevronDown className="w-3.5 h-3.5" style={{ transform: guestOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s" }} />
+              </button>
+
+              <AnimatePresence>
+                {guestOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute left-0 top-full mt-2 w-72 rounded-2xl shadow-2xl overflow-hidden z-50"
+                    style={{ backgroundColor: WHITE, border: `1px solid ${BORDER}` }}
+                  >
+                    <div className="px-4 pt-3 pb-2">
+                      <p className="text-xs font-bold uppercase tracking-widest" style={{ color: TEXT_S }}>Secciones</p>
+                    </div>
+                    {EXPLORE_NAV.map(({ id, label, icon, desc, locked }) => (
+                      locked ? (
+                        <div key={id} className="relative overflow-hidden" style={{ borderTop: `1px solid ${BORDER}` }}>
+                          <div className="flex items-center gap-3 px-4 py-3 select-none" style={{ filter: "blur(1.5px)", opacity: 0.5 }}>
+                            <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: BG2 }}>
+                              <span style={{ color: GREEN }}>{icon}</span>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold" style={{ color: TEXT }}>{label}</p>
+                            </div>
+                          </div>
+                          <div className="absolute inset-0 flex items-center px-4" style={{ backgroundColor: "rgba(255,255,255,0.82)" }}>
+                            <div className="flex items-center gap-2">
+                              <Lock className="w-3.5 h-3.5 shrink-0" style={{ color: TERRA }} />
+                              <span className="text-xs font-semibold" style={{ color: TERRA_D }}>Debes iniciar sesión para ver mascotas en adopción</span>
+                            </div>
+                          </div>
+                        </div>
+                      ) : (
+                        <button key={id} onClick={() => handleNav(id)}
+                          className="w-full flex items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-gray-50"
+                          style={{ borderTop: `1px solid ${BORDER}` }}>
+                          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: BG2 }}>
+                            <span style={{ color: GREEN }}>{icon}</span>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold" style={{ color: TEXT }}>{label}</p>
+                            <p className="text-xs" style={{ color: TEXT_S }}>{desc}</p>
+                          </div>
+                        </button>
+                      )
+                    ))}
+                    <div className="px-4 py-3" style={{ borderTop: `1px solid ${BORDER}`, backgroundColor: BG }}>
+                      <p className="text-xs" style={{ color: TEXT_S }}>
+                        <span className="font-semibold" style={{ color: GREEN }}>Regístrate gratis</span> para publicar reportes, guardar favoritos e interactuar.
+                      </p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop nav */}
+        <nav className="hidden lg:flex items-center gap-0.5 flex-1">
+          {NAV.map(({ id, label, icon }) => (
+            <button key={id} onClick={() => handleNav(id)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all"
+              style={{ backgroundColor: nav === id ? "rgba(255,255,255,0.18)" : "transparent", color: nav === id ? "white" : "rgba(255,255,255,0.65)" }}>
+              {icon}{label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2 ml-auto">
+          <button onClick={onDonate}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-white transition-all hover:opacity-90"
+            style={{ backgroundColor: TERRA }}>
+            <Heart className="w-3.5 h-3.5 fill-white" /><span className="hidden sm:inline">Donar</span>
+          </button>
+
+          {isLoggedIn ? (
+            <div className="relative">
+              <button onClick={() => setUserOpen(!userOpen)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold transition-all hover:opacity-80"
+                style={{ border: "1.5px solid rgba(255,255,255,0.45)", color: "white" }}>
+                {isFoundation ? <Building2 className="w-3.5 h-3.5" /> : <UserCircle className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">Mi cuenta</span>
+                <ChevronDown className="w-3 h-3" />
+              </button>
+              <AnimatePresence>
+                {userOpen && (
+                  <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}
+                    className="absolute right-0 top-full mt-2 w-52 rounded-2xl shadow-xl overflow-hidden z-50"
+                    style={{ backgroundColor: WHITE, border: `1px solid ${BORDER}` }}>
+                    {[
+                      { label: isFoundation ? "Perfil de fundación" : "Mi perfil", icon: <UserCircle className="w-4 h-4" />, action: () => setScreen(isFoundation ? "foundation-profile" : "profile") },
+                      { label: "Mis publicaciones", icon: <FileText className="w-4 h-4" />, action: () => setScreen("my-posts") },
+                      { label: "Favoritos", icon: <Heart className="w-4 h-4" />, action: () => setScreen("favorites") },
+                      { label: "Configuración", icon: <Settings className="w-4 h-4" />, action: () => setScreen("settings") },
+                      ...(isAdmin ? [{ label: "Panel admin", icon: <ShieldCheck className="w-4 h-4" />, action: () => setScreen("admin") }] : []),
+                    ].map(({ label, icon, action }, i) => (
+                      <button key={i} onClick={() => { action(); setUserOpen(false); }}
+                        className="w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-gray-50 text-left"
+                        style={{ color: TEXT, borderBottom: i < 3 ? `1px solid ${BORDER}` : "none" }}>
+                        <span style={{ color: TEXT_S }}>{icon}</span>{label}
+                      </button>
+                    ))}
+                    <button onClick={() => { onLogout(); setUserOpen(false); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-red-50"
+                      style={{ color: TERRA_D }}>
+                      <LogOut className="w-4 h-4" />Cerrar sesión
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : (
+            <>
+              <button onClick={() => setScreen("login")}
+                className="hidden sm:flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-all hover:opacity-80"
+                style={{ border: "1.5px solid rgba(255,255,255,0.5)", color: "white" }}>
+                <LogIn className="w-3.5 h-3.5" />Iniciar sesión
+              </button>
+              <button onClick={() => setScreen("register")}
+                className="hidden sm:flex items-
+
+
+                // ─── Footer ───────────────────────────────────────────────────────────────────
+function Footer() {
+  return (
+    <footer className="mt-auto py-10 px-6" style={{ backgroundColor: GREEN_D, color: "rgba(255,255,255,0.55)" }}>
+      <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <PawPrint className="w-5 h-5" style={{ color: "rgba(255,255,255,0.4)" }} />
+          <span className="font-bold text-white text-sm" style={{ fontFamily: "'Fraunces', serif" }}>Patitas Perdidas</span>
+          <span className="text-xs ml-2">— Bogotá, Colombia · 2026</span>
+        </div>
+        <div className="text-xs text-center">
+          Juntos ayudamos a reunir familias con sus mascotas ·
+          <span className="ml-1 text-white opacity-60">contacto@patitasperdidas.com</span>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+// ─── Inicio / Landing ─────────────────────────────────────────────────────────
+function HomeSection({ posts, setNav, setScreen, isLoggedIn }) {
+  const lostCount     = posts.filter(p => p.type === "lost").length;
+  const adoptionCount = posts.filter(p => p.type === "adoption").length;
+  const foundCount    = posts.filter(p => p.status === "found").length;
+  const adoptedCount  = posts.filter(p => p.status === "adopted").length;
+
+  const recentLost = posts.filter(p => p.type === "lost" && p.status === "active").slice(0, 4);
+
+  return (
+    <div>
+      {/* ── Hero ── */}
+      <div className="relative overflow-hidden" style={{ background: `linear-gradient(140deg, ${GREEN_D} 0%, #0a3d29 55%, ${GREEN} 100%)` }}>
+        {/* Decorative large paw watermark */}
+        <div className="absolute right-0 top-0 bottom-0 hidden md:flex items-center pr-12 pointer-events-none select-none" style={{ opacity: 0.06 }}>
+          <PawPrint style={{ width: 360, height: 360, color: WHITE }} />
+        </div>
+        {/* Subtle dot grid */}
+        <div className="absolute inset-0 opacity-5" style={{
+          backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.8) 1px, transparent 1px)",
+          backgroundSize: "32px 32px"
+        }} />
+
+        <div className="relative max-w-7xl mx-auto px-6 py-20 md:py-28 grid md:grid-cols-2 gap-10 items-center">
+          {/* Left: copy */}
+          <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}>
+            <div className="flex items-center gap-2.5 mb-6">
+              <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ backgroundColor: "rgba(255,255,255,0.15)" }}>
+                <PawPrint className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-xs font-bold tracking-widest uppercase text-white" style={{ opacity: 0.7 }}>Bogotá, Colombia</span>
+            </div>
+
+            <h1 className="font-bold text-white leading-none mb-5"
+              style={{ fontFamily: "'Fraunces', serif", fontSize: "clamp(2.6rem, 6vw, 4.2rem)", letterSpacing: "-0.02em" }}>
+              Juntos<br />encontramos<br />
+              <span style={{ color: "#7de0b1" }}>a tu mascota</span>
+            </h1>
+            <p className="text-white mb-8 leading-relaxed" style={{ opacity: 0.78, fontSize: "1.05rem", maxWidth: 420 }}>
+              Encuentra, reporta, adopta y ayuda. La plataforma comunitaria de búsqueda y adopción de mascotas en Bogotá.
+            </p>
+
+            {/* Dual CTAs */}
+            <div className="flex flex-col sm:flex-row gap-3">
+              <button onClick={() => setNav("mascotas")}
+                className="flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl font-bold text-sm transition-all hover:opacity-95 hover:scale-105 active:scale-100"
+                style={{ backgroundColor: WHITE, color: GREEN_D, boxShadow: "0 4px 24px rgba(0,0,0,0.25)" }}>
+                <PawPrint className="w-4 h-4" />Ver mascotas perdidas
+              </button>
+              <button onClick={() => setNav("adopciones")}
+                className="flex items-center justify-center gap-2.5 px-7 py-3.5 rounded-2xl font-bold text-sm transition-all hover:opacity-95 hover:scale-105 active:scale-100"
+                style={{ backgroundColor: "rgba(255,255,255,0.14)", color: WHITE, border: "1.5px solid rgba(255,255,255,0.45)", backdropFilter: "blur(8px)" }}>
+                <HandHeart className="w-4 h-4" />Adoptar una mascota
+              </button>
+            </div>
+          </motion.div>
+
+          {/* Right: stat pills */}
+          <motion.div initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.7, delay: 0.15, ease: "easeOut" }}
+            className="hidden md:grid grid-cols-2 gap-4">
+            {[
+              { icon: <PawPrint className="w-6 h-6" />, val: lostCount,   label: "Reportes activos",   sub: "mascotas perdidas" },
+              { icon: <HandHeart className="w-6 h-6" />, val: adoptionCount, label: "En adopción",       sub: "esperando hogar" },
+              { icon: <CheckCircle2 className="w-6 h-6" />, val: foundCount, label: "Encontradas",       sub: "gracias a la comunidad" },
+              { icon: <Building2 className="w-6 h-6" />, val: MOCK_FOUNDATIONS.filter(f=>f.status==="active").length, label: "Fundaciones", sub: "aliadas en Bogotá" },
+            ].map(({ icon, val, label, sub }, i) => (
+              <motion.div key={i} whileHover={{ y: -3 }} className="p-5 rounded-2xl"
+                style={{ backgroundColor: "rgba(255,255,255,0.10)", border: "1px solid rgba(255,255,255,0.18)", backdropFilter: "blur(12px)" }}>
+                <div className="mb-2" style={{ color: "rgba(255,255,255,0.65)" }}>{icon}</div>
+                <p className="text-3xl font-bold text-white" style={{ fontFamily: "'Fraunces', serif" }}>{val}</p>
+                <p className="text-xs font-semibold text-white mt-0.5" style={{ opacity: 0.9 }}>{label}</p>
+                <p className="text-xs mt-0.5" style={{ color: "rgba(255,255,255,0.5)" }}>{sub}</p>
+              </motion.div>
+            ))}
+          </motion.div>
+        </div>
+      </div>
+
+      {/* Quick access */}
+      <div className="max-w-7xl mx-auto px-6 py-12">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
+          {[
+            { icon: <PawPrint className="w-6 h-6" />, label: "Mascotas perdidas", val: lostCount, nav: "mascotas", color: TERRA },
+            { icon: <HandHeart className="w-6 h-6" />, label: "En adopción", val: adoptionCount, nav: "adopciones", color: GREEN },
+            { icon: <Building2 className="w-6 h-6" />, label: "Fundaciones", val: MOCK_FOUNDATIONS.filter(f=>f.status==="active").length, nav: "fundaciones", color: GREEN_D },
+            { icon: <Megaphone className="w-6 h-6" />, label: "Eventos activos", val: posts.filter(p=>p.type==="event"&&p.status==="active").length, nav: "eventos", color: TERRA_D },
+          ].map(({ icon, label, val, nav, color }, i) => (
+            <motion.button key={i} onClick={() => setNav(nav)} whileHover={{ y: -4, scale: 1.02 }}
+              className="p-5 rounded-2xl text-center transition-all shadow-sm hover:shadow-md"
+              style={{ backgroundColor: WHITE, border: `1px solid ${BORDER}` }}>
+              <div className="w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3" style={{ backgroundColor: `${color}15`, color }}>
+                {icon}
+              </div>
+              <p className="text-2xl font-bold mb-1" style={{ color, fontFamily: "'Fraunces', serif" }}>{val}</p>
+              <p className="text-xs" style={{ color: TEXT_S }}>{label}</p>
+            </motion.button>
+          ))}
+        </div>
+
+        {/* Stats */}
+        <div className="rounded-2xl p-6 mb-12" style={{ backgroundColor: BG2, border: `1px solid ${BORDER}` }}>
+          <h2 className="font-bold text-lg mb-5" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>Estadísticas de la plataforma</h2>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {[
+              { val: lostCount,           label: "Mascotas perdidas reportadas" },
+              { val: foundCount,          label: "Mascotas encontradas" },
+              { val: adoptionCount,       label: "En adopción" },
+              { val: adoptedCount,        label: "Adoptadas con éxito" },
+            ].map(({ val, label }, i) => (
+              <div key={i} className="text-center">
+                <p className="text-3xl font-bold" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>{val}</p>
+                <p className="text-xs mt-1" style={{ color: TEXT_S }}>{label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Recent lost */}
+        {recentLost.length > 0 && (
+          <div className="mb-12">
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="font-bold text-xl" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>Reportes recientes</h2>
+              <button onClick={() => setNav("mascotas")} className="text-sm font-medium flex items-center gap-1 hover:opacity-70 transition-opacity" style={{ color: GREEN }}>
+                Ver todos <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {recentLost.map((p, i) => (
+                <PetCard key={p.id} post={p} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* CTA */}
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="rounded-2xl p-8" style={{ background: `linear-gradient(135deg, ${TERRA} 0%, ${TERRA_D} 100%)` }}>
+            <h3 className="font-bold text-xl text-white mb-2" style={{ fontFamily: "'Fraunces', serif" }}>¿Perdiste a tu mascota?</h3>
+            <p className="text-white text-sm opacity-80 mb-5">Publica un reporte y deja que la comunidad de Bogotá te ayude a encontrarla.</p>
+            <button onClick={() => isLoggedIn ? setScreen("new-post-type") : setScreen("login")}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+              style={{ backgroundColor: WHITE, color: TERRA_D }}>
+              <Plus className="w-4 h-4" />Publicar reporte
+            </button>
+          </div>
+          <div className="rounded-2xl p-8" style={{ background: `linear-gradient(135deg, ${GREEN} 0%, ${GREEN_D} 100%)` }}>
+            <h3 className="font-bold text-xl text-white mb-2" style={{ fontFamily: "'Fraunces', serif" }}>¿Quieres adoptar?</h3>
+            <p className="text-white text-sm opacity-80 mb-5">Conoce a las mascotas que esperan un hogar en Bogotá. La adopción siempre es gratuita.</p>
+            <button onClick={() => setNav("adopciones")}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+              style={{ backgroundColor: WHITE, color: GREEN_D }}>
+              <HandHeart className="w-4 h-4" />Ver adopciones
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Sighting Modal ───────────────────────────────────────────────────────────
+function SightingModal({ post, onClose, onSubmit }) {
+  const today = new Date().toISOString().split("T")[0];
+  const now   = new Date().toTimeString().slice(0, 5);
+  const [form, setForm]     = useState({ location: "", date: today, time: now, notes: "", photo: null });
+  const [sent, setSent]     = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const fileRef = useRef(null);
+
+  const handleFile = (file) => {
+    const reader = new FileReader();
+    reader.onload = e => setForm(f => ({ ...f, photo: e.target?.result ?? null }));
+    reader.readAsDataURL(file);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault(); setDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) handleFile(file);
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (!form.location.trim()) return;
+    onSubmit(form);
+    setSent(true);
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6"
+      style={{ backgroundColor: "rgba(0,0,0,0.55)" }}
+      onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+
+      <motion.div initial={{ y: 60 }} animate={{ y: 0 }} exit={{ y: 60 }}
+        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden"
+        style={{ backgroundColor: WHITE, maxHeight: "92vh", display: "flex", flexDirection: "column" }}>
+
+        {/* Header */}
+        <div className="px-6 pt-5 pb-4 flex items-center justify-between shrink-0"
+          style={{ borderBottom: `1px solid ${BORDER}` }}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: `${TERRA}15` }}>
+              <Eye className="w-5 h-5" style={{ color: TERRA }} />
+            </div>
+            <div>
+              <h3 className="font-bold text-base" style={{ color: TEXT, fontFamily: "'Fraunces', serif" }}>
+                Informar avistamiento
+              </h3>
+              <p className="text-xs" style={{ color: TEXT_S }}>
+                {post.title}
+              </p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 rounded-xl hover:bg-gray-100 transition-colors">
+            <X className="w-4 h-4" style={{ color: TEXT_S }} />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {sent ? (
+            <div className="flex flex-col items-center justify-center text-center py-12 px-8">
+              <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 300 }}>
+                <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ backgroundColor: `${GREEN}15` }}>
+                  <CheckCircle2 className="w-9 h-9" style={{ color: GREEN }} />
+                </div>
+              </motion.div>
+              <h4 className="text-xl font-bold mb-2" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>
+                ¡Avistamiento registrado!
+              </h4>
+              <p className="text-sm leading-relaxed mb-1" style={{ color: TEXT_S }}>
+                El dueño de <strong style={{ color: TEXT }}>{post.title}</strong> recibirá tu reporte
+                con la ubicación y detalles que proporcionaste.
+              </p>
+              <p className="text-xs mt-1" style={{ color: TEXT_S }}>
+                📍 {form.location} · {form.date} {form.time}
+              </p>
+              <button onClick={onClose}
+                className="mt-8 px-8 py-3 rounded-xl font-bold text-white transition-all hover:opacity-90"
+                style={{ backgroundColor: GREEN }}>
+                Cerrar
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="px-6 py-5 space-y-5">
+              {/* Location */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: TEXT_S }}>
+                  Ubicación del avistamiento *
+                </label>
+                <div className="relative">
+                  <MapPin className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: TEXT_S }} />
+                  <input type="text" value={form.location}
+                    onChange={e => setForm(f => ({ ...f, location: e.target.value }))}
+                    placeholder="Ej: Calle 45 con Carrera 7, Chapinero, Bogotá"
+                    required
+                    className="w-full pl-10 pr-4 py-3 rounded-xl text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${form.location ? GREEN : BORDER}`, color: TEXT }} />
+                </div>
+              </div>
+
+              {/* Date + Time */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: TEXT_S }}>
+                    Fecha
+                  </label>
+                  <input type="date" value={form.date} max={today}
+                    onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
+                    className="w-full px-3 py-3 rounded-xl text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${BORDER}`, color: TEXT }} />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: TEXT_S }}>
+                    Hora aproximada
+                  </label>
+                  <input type="time" value={form.time}
+                    onChange={e => setForm(f => ({ ...f, time: e.target.value }))}
+                    className="w-full px-3 py-3 rounded-xl text-sm focus:outline-none"
+                    style={{ border: `1.5px solid ${BORDER}`, color: TEXT }} />
+                </div>
+              </div>
+
+              {/* Photo upload */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: TEXT_S }}>
+                  Foto del avistamiento (opcional)
+                </label>
+                {form.photo ? (
+                  <div className="relative rounded-xl overflow-hidden" style={{ height: 140 }}>
+                    <img src={form.photo} alt="Avistamiento" className="w-full h-full object-cover" />
+                    <button type="button" onClick={() => setForm(f => ({ ...f, photo: null }))}
+                      className="absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center shadow-md"
+                      style={{ backgroundColor: WHITE }}>
+                      <X className="w-3.5 h-3.5" style={{ color: TEXT }} />
+                    </button>
+                  </div>
+                ) : (
+                  <div
+                    onDragOver={e => { e.preventDefault(); setDragging(true); }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={handleDrop}
+                    onClick={() => fileRef.current?.click()}
+                    className="flex flex-col items-center justify-center gap-2 rounded-xl cursor-pointer transition-all py-6"
+                    style={{
+                      border: `2px dashed ${dragging ? TERRA : BORDER}`,
+                      backgroundColor: dragging ? `${TERRA}08` : BG,
+                    }}>
+                    <Camera className="w-6 h-6" style={{ color: dragging ? TERRA : TEXT_S }} />
+                    <p className="text-xs font-semibold" style={{ color: dragging ? TERRA : TEXT_S }}>
+                      Arrastra una foto o haz clic para seleccionar
+                    </p>
+                    <input ref={fileRef} type="file" accept="image/*" className="hidden"
+                      onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+                  </div>
+                )}
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider mb-1.5" style={{ color: TEXT_S }}>
+                  Notas adicionales
+                </label>
+                <textarea value={form.notes} onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
+                  rows={3} placeholder="Describe qué estaba haciendo la mascota, si iba sola, su estado de salud, etc."
+                  className="w-full px-4 py-3 rounded-xl text-sm focus:outline-none resize-none"
+                  style={{ border: `1.5px solid ${BORDER}`, color: TEXT }} />
+              </div>
+
+              <div className="pb-2">
+                <button type="submit" disabled={!form.location.trim()}
+                  className="w-full py-3.5 rounded-xl font-bold text-white transition-all hover:opacity-90 disabled:opacity-40"
+                  style={{ backgroundColor: TERRA }}>
+                  Enviar reporte de avistamiento
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ─── Mascotas Perdidas Section ────────────────────────────────────────────────
+function LostPetsSection({ posts, isLoggedIn, setScreen }) {
+  const [search, setSearch] = useState("");
+  const [filterLocality, setFilterLocality] = useState("");
+  const [filterSpecies, setFilterSpecies] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
+  const [contactPost, setContactPost]   = useState(null);
+  const [sightingPost, setSightingPost] = useState(null);
+  const [modalPost, setModalPost] = useState(null);
+
+  const filtered = posts.filter(p => p.type === "lost").filter(p => {
+    const q = search.toLowerCase();
+    if (q && !p.title.toLowerCase().includes(q) && !p.location.toLowerCase().includes(q) && !(p.breed||"").toLowerCase().includes(q)) return false;
+    if (filterLocality && !p.location.toLowerCase().includes(filterLocality.toLowerCase())) return false;
+    if (filterSpecies && p.species !== filterSpecies) return false;
+    if (filterStatus && p.status !== filterStatus) return false;
+    return true;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-10">
+      <div className="mb-8">
+        <span className="text-xs font-bold tracking-widest uppercase" style={{ color: GREEN }}>Reportes</span>
+        <h2 className="text-3xl font-bold mt-1" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>Mascotas perdidas</h2>
+        <p className="text-sm mt-2" style={{ color: TEXT_S }}>Ayuda a reunir familias con sus mascotas — Bogotá 2025</p>
+      </div>
+
+      {/* Search + Filters */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <div className="relative flex-1 min-w-48">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: TEXT_S }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar por nombre, raza o ubicación..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }} />
+        </div>
+        <select value={filterLocality} onChange={e => setFilterLocality(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todas las localidades</option>
+          {BOGOTA_LOCALIDADES.map(l => <option key={l} value={l}>{l}</option>)}
+        </select>
+        <select value={filterSpecies} onChange={e => setFilterSpecies(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todas las especies</option>
+          {["Perro","Gato","Conejo","Ave","Otro"].map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todos los estados</option>
+          <option value="active">Activos</option>
+          <option value="found">Encontrados</option>
+        </select>
+      </div>
+
+      {isLoggedIn && (
+        <div className="mb-6">
+          <button onClick={() => setScreen("new-post-type")}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
+            style={{ backgroundColor: TERRA, color: WHITE }}>
+            <Plus className="w-4 h-4" />Publicar mascota perdida
+          </button>
+        </div>
+      )}
+
+      {!isLoggedIn && (
+        <div className="mb-5 flex items-start gap-3 px-4 py-3 rounded-xl text-sm" style={{ backgroundColor: `${GREEN}10`, border: `1px solid ${GREEN}30` }}>
+          <Info className="w-4 h-4 shrink-0 mt-0.5" style={{ color: GREEN }} />
+          <span style={{ color: GREEN_D }}>Estás navegando como visitante. Puedes ver los reportes pero necesitas <button onClick={() => setScreen("register")} className="font-semibold underline underline-offset-2">una cuenta</button> para publicar o interactuar.</span>
+        </div>
+      )}
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filtered.map(p => (
+          <PetCard key={p.id} post={p}
+            onOpen={() => setModalPost(p)}
+            onContact={() => {
+              if (!isLoggedIn) { setScreen("login"); return; }
+              setContactPost(p);
+            }}
+          />
+        ))}
+      </div>
+      {filtered.length === 0 && <EmptyState icon={<PawPrint className="w-8 h-8" />} title="No hay resultados" desc="Intenta con otros filtros o términos de búsqueda." />}
+
+      {/* Pet detail modal */}
+      <AnimatePresence>
+        {modalPost && <PetDetailModal post={modalPost} foundations={[]} onClose={() => setModalPost(null)} />}
+      </AnimatePresence>
+
+      {/* Informar modal */}
+      <AnimatePresence>
+        {contactPost && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+            onClick={() => setContactPost(null)}>
+            <motion.div initial={{ scale: 0.93, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.93, y: 20 }}
+              transition={{ type: "spring", damping: 24, stiffness: 300 }}
+              className="w-full max-w-md rounded-3xl shadow-2xl overflow-hidden"
+              style={{ backgroundColor: WHITE }}
+              onClick={e => e.stopPropagation()}>
+
+              {/* Header */}
+              <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-3" style={{ borderBottom: `1px solid ${BORDER}` }}>
+                <div>
+                  <h3 className="font-bold text-lg leading-tight" style={{ color: TEXT, fontFamily: "'Fraunces', serif" }}>¿Qué deseas informar?</h3>
+                  <p className="text-xs mt-0.5 line-clamp-1" style={{ color: TEXT_S }}>{contactPost.title}</p>
+                </div>
+                <button onClick={() => setContactPost(null)} className="rounded-full p-1.5 transition-colors hover:bg-gray-100 shrink-0">
+                  <X className="w-4 h-4" style={{ color: TEXT_S }} />
+                </button>
+              </div>
+
+              {/* Two options */}
+              <div className="p-5 grid gap-4">
+                {/* Option 1 — Found / in possession */}
+                <button
+                  onClick={() => {
+                    alert(`Reporte enviado: "Tengo o encontré a ${contactPost.title}". El dueño será notificado.`);
+                    setContactPost(null);
+                  }}
+                  className="w-full text-left p-5 rounded-2xl border-2 transition-all hover:shadow-md group"
+                  style={{ borderColor: GREEN, backgroundColor: `${GREEN}08` }}>
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: GREEN }}>
+                      <PawPrint className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm" style={{ color: GREEN_D }}>Tengo o encontré esta mascota</p>
+                      <p className="text-xs mt-1 leading-relaxed" style={{ color: TEXT_S }}>
+                        Informa que tienes la mascota o que la encontraste. El publicante recibirá una notificación con tu reporte.
+                      </p>
+                    </div>
+                  </div>
+                </button>
+
+                {/* Option 2 — Sighting */}
+                <button
+                  onClick={() => { setSightingPost(contactPost); setContactPost(null); }}
+                  className="w-full text-left p-5 rounded-2xl border-2 transition-all hover:shadow-md"
+                  style={{ borderColor: TERRA, backgroundColor: `${TERRA}08` }}>
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0" style={{ backgroundColor: TERRA }}>
+                      <Eye className="w-6 h-6 text-white" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm" style={{ color: TERRA_D }}>Informar avistamiento</p>
+                      <p className="text-xs mt-1 leading-relaxed" style={{ color: TEXT_S }}>
+                        Vi a esta mascota en algún lugar pero no la tengo. Ayuda al dueño indicando dónde y cuándo la viste.
+                      </p>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              <div className="px-5 pb-5">
+                <button onClick={() => setContactPost(null)}
+                  className="w-full py-2.5 rounded-xl text-sm font-medium transition-all hover:opacity-70"
+                  style={{ color: TEXT_S }}>
+                  Cancelar
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Sighting Modal */}
+      <AnimatePresence>
+        {sightingPost && (
+          <SightingModal
+            post={sightingPost}
+            onClose={() => setSightingPost(null)}
+            onSubmit={() => { /* saved in real app */ setSightingPost(null); }}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Adopciones Section ───────────────────────────────────────────────────────
+function AdoptionsSection({ posts, foundations, isLoggedIn, favPosts, toggleFavPost, setScreen, onAdopt }) {
+  const [filterSpecies, setFilterSpecies] = useState("");
+  const [filterSex, setFilterSex]         = useState("");
+  const [filterStatus, setFilterStatus]   = useState("");
+  const [modalPost, setModalPost]         = useState(null);
+
+  const filtered = posts.filter(p => p.type === "adoption").filter(p => {
+    if (filterSpecies && p.species !== filterSpecies) return false;
+    if (filterSex && p.sex !== filterSex) return false;
+    if (filterStatus && p.status !== filterStatus) return false;
+    return true;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto px-6 py-10">
+      <div className="mb-8">
+        <span className="text-xs font-bold tracking-widest uppercase" style={{ color: GREEN }}>Adopción responsable</span>
+        <h2 className="text-3xl font-bold mt-1" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>Mascotas en adopción</h2>
+        <p className="text-sm mt-2" style={{ color: TEXT_S }}>La adopción siempre es gratuita. No se permiten precios.</p>
+      </div>
+
+      {!isLoggedIn && (
+        <div className="mb-5 flex items-start gap-3 px-4 py-3 rounded-xl text-sm" style={{ backgroundColor: `${GREEN}10`, border: `1px solid ${GREEN}30` }}>
+          <Info className="w-4 h-4 shrink-0 mt-0.5" style={{ color: GREEN }} />
+          <span style={{ color: GREEN_D }}>Solo las fundaciones registradas pueden publicar mascotas en adopción. <button onClick={() => setScreen("register")} className="font-semibold underline underline-offset-2">Crear cuenta</button></span>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-3 mb-6">
+        <select value={filterSpecies} onChange={e => setFilterSpecies(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todas las especies</option>
+          {["Perro","Gato","Conejo","Ave","Otro"].map(s => <option key={s} value={s}>{s}</option>)}
+        </select>
+        <select value={filterSex} onChange={e => setFilterSex(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todos los sexos</option>
+          <option value="Macho">Macho</option>
+          <option value="Hembra">Hembra</option>
+        </select>
+        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none" style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todos los estados</option>
+          <option value="active">Disponible</option>
+          <option value="in-process">En proceso</option>
+          <option value="adopted">Adoptada</option>
+        </select>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        {filtered.map(p => (
+          <PetCard key={p.id} post={p}
+            onOpen={() => setModalPost(p)}
+            onFavorite={isLoggedIn ? () => toggleFavPost(p.id) : undefined}
+            isFavorited={favPosts.includes(p.id)}
+            fnd={foundations.find(f => f.id === p.foundationId)}
+          />
+        ))}
+      </div>
+      {filtered.length === 0 && <EmptyState icon={<HandHeart className="w-8 h-8" />} title="No hay adopciones" desc="No se encontraron publicaciones con los filtros seleccionados." />}
+
+      <AnimatePresence>
+        {modalPost && (
+          <PetDetailModal
+            post={modalPost}
+            foundations={foundations}
+            onClose={() => setModalPost(null)}
+            onAdopt={onAdopt ? () => onAdopt(modalPost) : undefined}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Fundaciones Section ──────────────────────────────────────────────────────
+function FoundationsSection({ foundations, posts, isLoggedIn, favFoundations, toggleFavFoundation }) {
+  const [search, setSearch] = useState("");
+  const [filterType, setFilterType] = useState("");
+  const [filterLocality, setFilterLocality] = useState("");
+  const [selectedId, setSelectedId] = useState(null);
+  const [detailTab, setDetailTab] = useState("info");
+
+  const active = foundations.filter(f => f.status === "active").filter(f => {
+    const q = search.toLowerCase();
+    if (q && !f.name.toLowerCase().includes(q) && !f.type.toLowerCase().includes(q)) return false;
+    if (filterType && f.type !== filterType) return false;
+    if (filterLocality && f.locality !== filterLocality) return false;
+    return true;
+  });
+
+  const types = [...new Set(foundations.map(f => f.type))];
+  const selected = selectedId ? foundations.find(f => f.id === selectedId) : null;
+
+  const fndPets    = selected ? posts.filter(p => p.foundationId === selected.id && p.type === "adoption") : [];
+  const fndEvents  = selected ? posts.filter(p => p.foundationId === selected.id && p.type === "event") : [];
+
+  const EVT_LABEL = {
+    active:      { label: "Activo",      color: GREEN },
+    cancelled:   { label: "Cancelado",   color: TERRA },
+    "in-process":{ label: "En proceso",  color: "#f59e0b" },
+    finished:    { label: "Finalizado",  color: TEXT_S },
+  };
+
+  if (selected) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
+        {/* Back */}
+        <button onClick={() => setSelectedId(null)}
+          className="flex items-center gap-2 text-sm font-semibold mb-6 hover:opacity-70 transition-opacity"
+          style={{ color: GREEN }}>
+          <ChevronLeft className="w-4 h-4" />Volver a fundaciones
+        </button>
+
+        {/* Header — banner + actions */}
+        <div className="mb-6 rounded-3xl overflow-hidden shadow-sm" style={{ border: `1px solid ${BORDER}` }}>
+          {/* Banner gradient */}
+          <div className="h-32 relative" style={{ background: `linear-gradient(135deg, ${GREEN_D} 0%, ${GREEN} 60%, #4ade80 100%)` }}>
+            {/* Decorative paw watermark */}
+            <div className="absolute right-6 top-1/2 -translate-y-1/2 text-6xl opacity-10 select-none pointer-events-none">🐾</div>
+            <div className="h-full flex items-end px-6 pb-0 justify-between">
+              {/* Logo floated at bottom edge */}
+              <div className="translate-y-8 w-20 h-20 rounded-2xl flex items-center justify-center shadow-xl"
+                style={{ backgroundColor: WHITE, border: `3px solid ${WHITE}` }}>
+                {selected.logo
+                  ? <img src={selected.logo} className="w-full h-full object-cover rounded-2xl" alt={selected.name} />
+                  : <Building2 className="w-9 h-9" style={{ color: GREEN }} />}
+              </div>
+              {/* Top-right actions */}
+              <div className="flex items-center gap-2 mb-3">
+                {selected.website && (
+                  <a href={`https://${selected.website}`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full transition-all hover:opacity-90"
+                    style={{ backgroundColor: "rgba(255,255,255,0.2)", color: WHITE, backdropFilter: "blur(4px)" }}>
+                    <Globe className="w-3.5 h-3.5" />Sitio web
+                  </a>
+                )}
+                  <button onClick={() => toggleFavFoundation(selected.id)}
+                    className="w-9 h-9 rounded-full flex items-center justify-center transition-all hover:scale-110"
+                    style={{ backgroundColor: "rgba(255,255,255,0.2)", backdropFilter: "blur(4px)" }}
+                    title={favFoundations.includes(selected.id) ? "Quitar favorito" : "Añadir a favoritos"}>
+                    <Heart style={{ width: 16, height: 16 }}
+                      fill={favFoundations.includes(selected.id) ? "#FF6B8A" : "none"}
+                      color={favFoundations.includes(selected.id) ? "#FF6B8A" : WHITE} />
+                  </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Info body */}
+          <div className="bg-white px-6 pt-12 pb-6">
+            {/* Badge + locality row */}
+            <div className="flex items-center gap-2 flex-wrap mb-2">
+              <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full"
+                style={{ backgroundColor: "#dcfce7", color: "#15803d" }}>
+                <span className="w-1.5 h
+
+                // ── List view ──
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+
+      {/* Header */}
+      <div className="mb-8">
+        <span className="inline-block text-xs font-black tracking-widest uppercase px-3 py-1 rounded-full mb-3"
+          style={{ backgroundColor: `${GREEN}15`, color: GREEN }}>
+          Directorio
+        </span>
+        <h2 className="text-3xl sm:text-4xl font-bold" style={{ color: GREEN_D, fontFamily: "'Fraunces', serif" }}>
+          Fundaciones en Bogotá
+        </h2>
+        <p className="text-sm mt-2" style={{ color: TEXT_S }}>
+          Organizaciones activas que trabajan por el bienestar animal en la ciudad.
+        </p>
+      </div>
+
+      {/* Search + Filters */}
+      <div className="flex flex-wrap gap-3 mb-8">
+        <div className="relative flex-1 min-w-52">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: TEXT_S }} />
+          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Buscar fundación..."
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm focus:outline-none transition-shadow focus:shadow-sm"
+            style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }} />
+        </div>
+        <select value={filterType} onChange={e => setFilterType(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none"
+          style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todos los tipos</option>
+          {types.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+        <select value={filterLocality} onChange={e => setFilterLocality(e.target.value)}
+          className="px-3.5 py-2.5 rounded-xl text-sm focus:outline-none"
+          style={{ border: `1.5px solid ${BORDER}`, backgroundColor: WHITE, color: TEXT }}>
+          <option value="">Todas las localidades</option>
+          {BOGOTA_LOCALIDADES.map(l => <option key={l} value={l}>{l}</option>)}
+        </select>
+      </div>
+
+      {/* Count */}
+      {active.length > 0 && (
+        <p className="text-xs font-semibold mb-4" style={{ color: TEXT_S }}>
+          {active.length} fundación{active.length !== 1 ? "es" : ""} encontrada{active.length !== 1 ? "s" : ""}
+        </p>
+      )}
+
+      {active.length === 0 && (
+        <EmptyState icon={<Building2 className="w-8 h-8" />} title="Sin resultados"
+          desc="No se encontraron fundaciones con los filtros seleccionados." />
+      )}
+
+      {/* Cards */}
+      <div className="space-y-4">
+        {active.map((fnd, i) => {
+          const fndPostCount  = posts.filter(p => p.foundationId === fnd.id && p.type === "adoption").length;
+          const fndEventCount = posts.filter(p => p.foundationId === fnd.id && p.type === "event").length;
+          const isFav = favFoundations.includes(fnd.id);
+
+          return (
+            <motion.div key={fnd.id}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.05 }}>
+              <div className="rounded-2xl overflow-hidden transition-shadow hover:shadow-md"
+                style={{ border: `1px solid ${BORDER}`, backgroundColor: WHITE }}>
+                <div className="flex items-stretch">
+
+                  {/* Left accent bar */}
+                  <div className="w-1.5 shrink-0" style={{ backgroundColor: GREEN }} />
+
+                  {/* Main body */}
+                  <div className="flex-1 p-5 min-w-0">
+                    <div className="flex items-start gap-4">
+
+                      {/* Logo */}
+                      <div className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 overflow-hidden"
+                        style={{ backgroundColor: BG2, border: `1px solid ${BORDER}` }}>
+                        {fnd.logo
+                          ? <img src={fnd.logo} className="w-full h-full object-cover" alt={fnd.name} />
+                          : <Building2 className="w-7 h-7" style={{ color: GREEN }} />}
+                      </div>
+
+                      {/* Content */}
+                      <div className="flex-1 min-w-0">
+
+                        {/* Top row: badge + bookmark */}
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
+                          <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-0.5 rounded-full"
+                            style={{ backgroundColor: "#dcfce7", color: "#15803d" }}>
+                            <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+                            Activa
+                          </span>
+                            <button onClick={e => { e.stopPropagation(); toggleFavFoundation(fnd.id); }}
+                              className="p-1 rounded-lg transition-all hover:scale-110 hover:bg-gray-50"
+                              title={isFav ? "Quitar favorito" : "Añadir a favoritos"}>
+                              <Heart
+                                fill={isFav ? "#FF6B8A" : "none"}
+                                style={{ color: isFav ? "#FF6B8A" : TEXT_S, width: 18, height: 18 }} />
+                            </button>
+                        </div>
+
+                        {/* Name + type */}
+                        <h3 className="font-bold text-base leading-snug"
+                          style={{ color: TEXT, fontFamily: "'Fraunces', serif" }}>{fnd.name}</h3>
+                        <p className="text-xs font-semibold mt-0.5 mb-2" style={{ color: GREEN }}>{fnd.type}</p>
+
+                        {/* Description */}
+                        <p className="text-sm leading-relaxed line-clamp-2 mb-3" style={{ color: TEXT_S }}>
+                          {fnd.description}
+                        </p>
+
+                        {/* Contact chips */}
+                        <div className="flex flex-wrap gap-1.5 mb-4">
+                          {fnd.locality && (
+                            <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg font-medium"
+                              style={{ backgroundColor: BG2, color: TEXT_S }}>
+                              <MapPin className="w-3 h-3 shrink-0" style={{ color: GREEN }} />
+                              {fnd.locality}
+                            </span>
+                          )}
+                          {fnd.phone && (
+                            <a href={`https://wa.me/${fnd.phone.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg font-medium transition-opacity hover:opacity-75"
+                              style={{ backgroundColor: BG2, color: TEXT_S }}>
+                              <Phone className="w-3 h-3 shrink-0" style={{ color: GREEN }} />
+                              {fnd.phone}
+                            </a>
+                          )}
+                          {fnd.instagram && (
+                            <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg font-medium"
+                              style={{ backgroundColor: BG2, color: TEXT_S }}>
+                              <Instagram className="w-3 h-3 shrink-0" style={{ color: GREEN }} />
+                              {fnd.instagram}
+                            </span>
+                          )}
+                          {fnd.website && (
+                            <a href={`https://${fnd.website}`} target="_blank" rel="noreferrer"
+                              className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg font-medium transition-opacity hover:opacity-75"
+                              style={{ backgroundColor: BG2, color: TEXT_S }}>
+                              <Globe className="w-3 h-3 shrink-0" style={{ color: GREEN }} />
+                              {fnd.website}
+                            </a>
+                          )}
+                        </div>
+
+                        {/* Bottom row: metrics + CTA */}
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            {fndPostCount > 0 && (
+                              <span className="text-xs px-2.5 py-1 rounded-lg font-semibold"
+                                style={{ backgroundColor: `${GREEN}15`, color: GREEN_D }}>
+                                {fndPostCount} en adopción
+                              </span>
+                            )}
+                            {fndEventCount > 0 && (
+                              <span className="text-xs px-2.5 py-1 rounded-lg font-semibold"
+                                style={{ backgroundColor: `${TERRA}12`, color: TERRA }}>
+                                {fndEventCount} evento{fndEventCount !== 1 ? "s" : ""}
+                              </span>
+                            )}
+                            {fndPostCount === 0 && fndEventCount === 0 && (
+                              <span className="text-xs" style={{ color: TEXT_S }}>Sin publicaciones activas</span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => { setSelectedId(fnd.id); setDetailTab("info"); }}
+                            className="inline-flex items-center gap-1.5 text-xs font-bold px-4 py-2 rounded-xl transition-all hover:opacity-90 hover:scale-105 active:scale-100"
+                            style={{ backgroundColor: GREEN, color: WHITE, boxShadow: `0 2px 10px ${GREEN}40` }}>
+                            Ver detalle <ArrowRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
