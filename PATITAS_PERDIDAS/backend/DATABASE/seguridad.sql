@@ -74,9 +74,9 @@ BEFORE UPDATE ON cliente
 FOR EACH ROW
 BEGIN
     IF NEW.password <> OLD.password
-       AND NEW.password <> SHA2(CONCAT(OLD.password_salt, OLD.password), 256) THEN
-        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-        SET NEW.password = SHA2(CONCAT(NEW.password_salt, NEW.password), 256);
+    AND NEW.password <> SHA2(CONCAT(OLD.password_salt, OLD.password), 256) THEN
+    SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+    SET NEW.password = SHA2(CONCAT(NEW.password_salt, NEW.password), 256);
     END IF;
 END$$
 
@@ -120,9 +120,9 @@ BEFORE UPDATE ON director
 FOR EACH ROW
 BEGIN
     IF NEW.password <> OLD.password
-       AND NEW.password <> SHA2(CONCAT(OLD.password_salt, OLD.password), 256) THEN
-        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-        SET NEW.password = SHA2(CONCAT(NEW.password_salt, NEW.password), 256);
+    AND NEW.password <> SHA2(CONCAT(OLD.password_salt, OLD.password), 256) THEN
+    SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+    SET NEW.password = SHA2(CONCAT(NEW.password_salt, NEW.password), 256);
     END IF;
 END$$
 
