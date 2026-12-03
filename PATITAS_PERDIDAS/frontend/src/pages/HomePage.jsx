@@ -1,91 +1,155 @@
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import api from "../services/api";
 
-const STATS = [
-  {
-    value: 7,
-    label: "Reportes activos",
-    sublabel: "mascotas perdidas",
-    icon: "bi-exclamation-circle",
-    to: "/perdidas",
+const DEMOS = {
+  persona: {
+    email: "maria@ejemplo.com",
+    password: "demo1234",
+    sub: "Ingresa con tu cuenta personal",
   },
-  {
-    value: 5,
-    label: "En adopción",
-    sublabel: "esperando hogar",
-    icon: "bi-heart",
-    to: "/adopcion",
+  fundacion: {
+    email: "contacto@patitascallejeras.org",
+    password: "demo1234",
+    sub: "Ingresa con la cuenta de tu fundación",
   },
-  {
-    value: 1,
-    label: "Encontradas",
-    sublabel: "gracias a la comunidad",
-    icon: "bi-check-circle",
-    to: "/perdidas?estado=encontrada",
+  admin: {
+    email: "admin@patitasperdidas.org",
+    password: "demo1234",
+    sub: "Ingresa con la cuenta de administrador",
   },
-  {
-    value: 5,
-    label: "Fundaciones",
-    sublabel: "aliadas en Bogotá",
-    icon: "bi-building",
-    to: "/fundaciones",
-  },
+};
+
+const ROLES = [
+  { id: "persona", label: "Persona", icon: "bi-person" },
+  { id: "fundacion", label: "Fundación", icon: "bi-building" },
+  { id: "admin", label: "Administrador", icon: "bi-shield-lock" },
 ];
 
-export default function HomePage() {
+export default function LoginPage() {
+  const navigate = useNavigate();
+  const [tipo, setTipo] = useState("persona");
+  const [form, setForm] = useState({ email: "", password: "" });
+  const [verClave, setVerClave] = useState(false);
+  const [error, setError] = useState("");
+  const [cargando, setCargando] = useState(false);
+
+  const demo = DEMOS[tipo];
+
+  const cambiarTipo = (rol) => {
+    setTipo(rol);
+    setError("");
+  };
+
+  const usarDemo = () => {
+    setError("");
+    setForm({ email: demo.email, password: demo.password });
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setCargando(true);
+    try {
+      const { data } = await api.post("/auth/login", form);
+      if (data?.token) localStorage.setItem("token", data.token);
+      if (data?.usuario) localStorage.setItem("usuario", JSON.stringify(data.usuario));
+      navigate(data?.usuario?.rol === "admin" ? "/admin" : "/");
+    } catch (err) {
+      setError(err.response?.data?.mensaje || "No se pudo iniciar sesión.");
+    } finally {
+      setCargando(false);
+    }
+  };
+
   return (
-    <section className="pp-hero-bg d-flex align-items-center py-5">
-      <div className="container">
-        <div className="row align-items-center g-5">
-          <div className="col-lg-6">
-            <span className="badge rounded-pill text-bg-light text-dark mb-3 px-3 py-2">
-              <i className="bi bi-geo-alt-fill me-1"></i>BOGOTÁ, COLOMBIA
-            </span>
+    <div className="bg-light min-vh-100 py-4">
+      <div className="container" style={{ maxWidth: "480px" }}>
+        <Link to="/" className="btn btn-link text-decoration-none text-secondary px-0 mb-3">
+          <i className="bi bi-arrow-left me-1"></i>Volver
+        </Link>
 
-            <h1 className="display-3 fw-bold lh-1 mb-4"></h1>
+        <div className="btn-group w-100 mb-4 bg-white p-1 rounded-3 shadow-sm">
+          {ROLES.map((rol) => (
+            <button
+              key={rol.id}
+              type="button"
+              className={`btn btn-sm rounded-2 py-2 ${
+                tipo === rol.id ? "btn-light border fw-semibold" : "btn-white text-muted"
+              }`}
+              onClick={() => cambiarTipo(rol.id)}
+            >
+              <i className={`bi ${rol.icon} me-1`}></i>
+              {rol.label}
+            </button>
+          ))}
+        </div>
 
-
-
-            Juntos encontramos a tu mascota
-            </h1>
-
-            <p className="lead mb-4" style={{ color: "var(--pp-muted-light)" }}>
-              Encuentra, reporta, adopta y ayuda. La plataforma comunitaria de
-              búsqueda y adopción de mascotas en Bogotá.
-            </p>
-
-            <div className="d-flex flex-wrap gap-3">
-              <Link className="btn btn-light btn-lg fw-semibold px-4" to="/perdidas">
-                <i className="bi bi-search me-2"></i>Ver mascotas perdidas
-              </Link>
-              <Link
-                className="btn btn-outline-light btn-lg fw-semibold px-4"
-                to="/adopcion"
-              >
-                <i className="bi bi-heart me-2"></i>Adoptar una mascota
-              </Link>
-            </div>
+        <div className="card border-0 shadow-sm rounded-4 p-4">
+          <div
+            className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3"
+            style={{ width: "42px", height: "42px", backgroundColor: "#e7f3ed", color: "#1e6b49" }}
+          >
+            <i className="bi bi-box-arrow-in-right fs-5"></i>
           </div>
 
-          <div className="col-lg-6">
-            <div className="row g-3">
-              {STATS.map((item) => (
-                <div className="col-sm-6" key={item.label}>
-                  <Link to={item.to} className="text-decoration-none d-block">
-                    <div className="pp-stat-card h-100">
-                      <i className={`bi ${item.icon} fs-4 d-block mb-3 opacity-75`}></i>
-                      <div className="fs-2 fw-bold lh-1 mb-2">{item.value}</div>
-                      <div className="fw-semibold">{item.label}</div>
-                      <div className="small" style={{ color: "var(--pp-muted-light)" }}>
-                        {item.sublabel}
-                      </div>
-                    </div>
-                  </Link>
-                </div>
-              ))}
+          <h2 className="h4 fw-bold mb-1">Iniciar sesión</h2>
+          <p className="text-muted small mb-4">{demo.sub}</p>
+
+          <div className="pp-demo-box p-3 mb-4">
+            <div className="small fw-semibold text-success-emphasis mb-1">Cuenta de prueba</div>
+            <div className="small text-muted mb-2">{demo.email} / {demo.password}</div>
+            <button type="button" className="btn btn-sm pp-btn-primary-green" onClick={usarDemo}>
+              Usar demo <i className="bi bi-arrow-right ms-1"></i>
+            </button>
+          </div>
+
+          {error && <div className="alert alert-danger py-2 small">{error}</div>}
+
+          <form onSubmit={handleSubmit}>
+            <div className="mb-3">
+              <label className="form-label small fw-semibold text-uppercase text-muted">Correo electrónico</label>
+              <input
+                type="email"
+                className="form-control"
+                placeholder="tu@correo.com"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+                required
+              />
             </div>
+
+            <div className="mb-4">
+              <label className="form-label small fw-semibold text-uppercase text-muted">Contraseña</label>
+              <div className="input-group">
+                <input
+                  type={verClave ? "text" : "password"}
+                  className="form-control"
+                  placeholder="••••••••"
+                  value={form.password}
+                  onChange={(e) => setForm({ ...form, password: e.target.value })}
+                  required
+                />
+                <button type="button" className="btn btn-outline-secondary" onClick={() => setVerClave((v) => !v)}>
+                  <i className={`bi ${verClave ? "bi-eye-slash" : "bi-eye"}`}></i>
+                </button>
+              </div>
+            </div>
+
+            <button type="submit" className="btn pp-btn-primary-green w-100 py-2 fw-semibold" disabled={cargando}>
+              {cargando ? "Ingresando..." : "Iniciar sesión"}
+            </button>
+          </form>
+
+          <div className="text-center mt-4 small">
+            <div className="mb-2">
+              <Link to="/recuperar" className="text-muted text-decoration-none">¿Olvidaste tu contraseña?</Link>
+            </div>
+            <span className="text-muted">¿No tienes cuenta? </span>
+            <Link to="/registro" className="text-success fw-semibold text-decoration-none">Regístrate aquí</Link>
           </div>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
