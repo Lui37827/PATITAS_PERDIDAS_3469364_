@@ -1,0 +1,75 @@
+:root {
+    --pp-bg: #f1f7f4;
+    --pp-bg2: #e3f1eb;
+    --pp-green: #167a52;
+    --pp-green-d: #105c3e;
+    --pp-terra: #c85c3a;
+    --pp-text: #24332d;
+    --pp-muted: #718078;
+}
+
+body {
+    background-color: var(--pp-bg);
+    color: var(--pp-text);
+}
+
+.pp-navbar {
+    background-color: var(--pp-green);
+}
+
+.pp-hero {
+    background: linear-gradient(135deg, var(--pp-green) 0%, var(--pp-green-d) 100%);
+    color: #fff;
+}
+
+.pp-hero-card {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    padding: 1.4rem;
+    color: #fff;
+}
+
+.pp-stats-band {
+    background-color: var(--pp-bg2);
+    border-radius: 16px;
+}
+
+.pp-green-text {
+    color: var(--pp-green);
+}
+
+.pp-btn-green {
+    background-color: var(--pp-green);
+    border-color: var(--pp-green);
+    color: #fff;
+}
+
+.pp-btn-green:hover {
+    background-color: var(--pp-green-d);
+    border-color: var(--pp-green-d);
+    color: #fff;
+}
+
+.pp-btn-donar {
+    background-color: var(--pp-terra);
+    border-color: var(--pp-terra);
+    color: #fff;
+}
+
+.pp-cta-terra {
+    background-color: var(--pp-terra);
+    color: #fff;
+    border-radius: 18px;
+}
+
+.pp-cta-green {
+    background-color: var(--pp-green);
+    color: #fff;
+    border-radius: 18px;
+}
+
+.pp-footer {
+    background-color: var(--pp-green-d);
+    color: rgba(255, 255, 255, 0.85);
+}

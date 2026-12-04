@@ -8,6 +8,7 @@
 
 // Libreria para encriptar y comparar la contraseña
 const bcrypt = require('bcryptjs');
+const { createHash, timingSafeEqual } = require('crypto');
 //Libreria para crear (firmar) tokens JWT se sesion
 const jwt = require('jsonwebtoken');
 //pool para conexiones mysql condigurado en config/db.js
@@ -15,24 +16,64 @@ const pool = require('../config/db');
 //Carga las variables de .env (JWT_SECRET, JWT_EXPIRES_IN )
 require('dotenv').config();
 
+async function verificarPassword(password, usuario) {
+  const passwordGuardada = usuario.password;
+
+  if (usuario.password_salt) {
+    if (!/^[a-f0-9]{64}$/i.test(passwordGuardada)) {
+      return false;
+    }
+
+    const hashEsperado = createHash('sha256')
+      .update(`${usuario.password_salt}${password}`)
+      .digest();
+    return timingSafeEqual(hashEsperado, Buffer.from(passwordGuardada, 'hex'));
+  }
+
+  if (/^\$2[aby]\$/.test(passwordGuardada)) {
+    return bcrypt.compare(password, passwordGuardada);
+  }
+
+  const passwordIngresada = Buffer.from(password);
+  const passwordAlmacenada = Buffer.from(passwordGuardada);
+  return passwordIngresada.length === passwordAlmacenada.length
+    && timingSafeEqual(passwordIngresada, passwordAlmacenada);
+}
+
 // post /api/auth/login
 //Recibe {email, password} y devuelve {token, usuario}si son correctos
 async function login(req, res) {
   try {
     //Extraemos el email y password de cuerpo (body) de la peticion,
     // que express.json() ya convirtio de JSON a objeto de javascript
-    const { email, password }= req.body;
+    const { email, password } = req.body || {};
 
     // 1 validacion basica que no llegue al formulario vacio
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({mensaje: 'El correo y la contraseña son obligatorias'});
     }
 
-    // 2 buscar el usuario por el email en la tabla usuarios
-    // usamos "?" en la consulta (no concatenamos el email directo)
-    // para evitar inyeccion SQL; mysql2 se encarga de escaparlo
+    const correo = email.trim().toLowerCase();
+    const [columnasSalt] = await pool.query(
+      `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE()
+         AND TABLE_NAME IN ('cliente', 'director')
+         AND COLUMN_NAME = 'password_salt'`
+    );
+    const tablasConSalt = new Set(columnasSalt.map((columna) => columna.TABLE_NAME));
+    const saltCliente = tablasConSalt.has('cliente') ? 'password_salt' : 'NULL';
+    const saltDirector = tablasConSalt.has('director') ? 'password_salt' : 'NULL';
+
     const [filas] = await pool.query(
-      'SELECT id, nombre, email, password, rol, estado FROM usuarios WHERE email = ? LIMIT 1', [email]
+      `SELECT id_cli AS id, CONCAT(nom, ' ', ape) AS nombre, correo AS email,
+              password, ${saltCliente} AS password_salt, 'persona' AS rol
+       FROM cliente WHERE correo = ?
+       UNION ALL
+       SELECT id_di AS id, CONCAT(nom_di, ' ', ape_di) AS nombre, correo AS email,
+              password, ${saltDirector} AS password_salt, 'fundacion' AS rol
+       FROM director WHERE correo = ?
+       LIMIT 1`,
+      [correo, correo]
     );
 
     // Si no encuentro ninguna fila, el correo no existe
@@ -44,21 +85,8 @@ async function login(req, res) {
     // buscamos por email (unico), nos quedamos con la primera fila y unica fila
     const usuario = filas[0];
 
-    // si el usuario fue desactivado no dejamos iniciar sesion
-    //aunque la contraseña sea correcta
-    if (usuario.estado === 0) {
-      return res.status(403).json({
-        mensaje: 'Este usuario esta desactivado. contacte al administrador '
-      });
-    }
-
-    /**
-     * comparar la contraseña que envio el formulario con el hash
-     * guardado en la base de datos bcrypt compare vuelve a aplicar
-     * el mismo algoritmo y revisa si el resultado coincide la 
-     * contraseña original nunca se puede desencriptar 
-     */
-    const passwordCorrecta = await bcrypt.compare(password, usuario.password);
+    // Compara con el formato de contraseña usado por la tabla del usuario.
+    const passwordCorrecta = await verificarPassword(password, usuario);
     if (!passwordCorrecta) {
       return res.status(401).json({
         mensaje: 'Correo o contraseña incorrectos'
@@ -82,6 +110,7 @@ async function login(req, res) {
     return res.json ({
       token,
       usuario:{
+          id: usuario.id,
           nombre:usuario.nombre,
           email:usuario.email,
           rol:usuario.rol,
