@@ -18,6 +18,9 @@ require('dotenv').config();
 
 async function verificarPassword(password, usuario) {
   const passwordGuardada = usuario.password;
+  if (typeof passwordGuardada !== 'string' || !passwordGuardada) {
+    return false;
+  }
 
   if (usuario.password_salt) {
     if (!/^[a-f0-9]{64}$/i.test(passwordGuardada)) {
@@ -54,26 +57,65 @@ async function login(req, res) {
     }
 
     const correo = email.trim().toLowerCase();
-    const [columnasSalt] = await pool.query(
-      `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.COLUMNS
+    const [columnasCuenta] = await pool.query(
+      `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = DATABASE()
-         AND TABLE_NAME IN ('cliente', 'director')
-         AND COLUMN_NAME = 'password_salt'`
+         AND TABLE_NAME IN ('cliente', 'director', 'fundacion', 'administrador')
+         AND COLUMN_NAME IN ('password', 'password_salt')`
     );
-    const tablasConSalt = new Set(columnasSalt.map((columna) => columna.TABLE_NAME));
-    const saltCliente = tablasConSalt.has('cliente') ? 'password_salt' : 'NULL';
-    const saltDirector = tablasConSalt.has('director') ? 'password_salt' : 'NULL';
+    const columnasPorTabla = new Map();
+    for (const columna of columnasCuenta) {
+      if (!columnasPorTabla.has(columna.TABLE_NAME)) {
+        columnasPorTabla.set(columna.TABLE_NAME, new Set());
+      }
+      columnasPorTabla.get(columna.TABLE_NAME).add(columna.COLUMN_NAME);
+    }
+
+    const cuentas = [
+      {
+        tabla: 'cliente',
+        id: 'id_cli',
+        nombre: "CONCAT(nom, ' ', ape)",
+        rol: 'persona',
+      },
+      {
+        tabla: 'director',
+        id: 'id_di',
+        nombre: "CONCAT(nom_di, ' ', ape_di)",
+        rol: 'fundacion',
+      },
+      {
+        tabla: 'fundacion',
+        id: 'id_fun',
+        nombre: 'nom',
+        rol: 'fundacion',
+      },
+      {
+        tabla: 'administrador',
+        id: 'id_di',
+        nombre: "CONCAT(nom_di, ' ', ape_di)",
+        rol: 'admin',
+      },
+    ];
+
+    const consultasCuenta = cuentas
+      .filter((cuenta) => columnasPorTabla.get(cuenta.tabla)?.has('password'))
+      .map((cuenta) => {
+        const columnas = columnasPorTabla.get(cuenta.tabla);
+        const salt = columnas.has('password_salt') ? 'password_salt' : 'NULL';
+        return `SELECT ${cuenta.id} AS id, ${cuenta.nombre} AS nombre,
+                       correo AS email, password, ${salt} AS password_salt,
+                       '${cuenta.rol}' AS rol
+                FROM ${cuenta.tabla} WHERE LOWER(correo) = ?`;
+      });
+
+    if (consultasCuenta.length === 0) {
+      return res.status(401).json({ mensaje: 'Correo o contraseña incorrectos' });
+    }
 
     const [filas] = await pool.query(
-      `SELECT id_cli AS id, CONCAT(nom, ' ', ape) AS nombre, correo AS email,
-              password, ${saltCliente} AS password_salt, 'persona' AS rol
-       FROM cliente WHERE correo = ?
-       UNION ALL
-       SELECT id_di AS id, CONCAT(nom_di, ' ', ape_di) AS nombre, correo AS email,
-              password, ${saltDirector} AS password_salt, 'fundacion' AS rol
-       FROM director WHERE correo = ?
-       LIMIT 1`,
-      [correo, correo]
+      `${consultasCuenta.join(' UNION ALL ')} LIMIT 1`,
+      consultasCuenta.map(() => correo)
     );
 
     // Si no encuentro ninguna fila, el correo no existe
