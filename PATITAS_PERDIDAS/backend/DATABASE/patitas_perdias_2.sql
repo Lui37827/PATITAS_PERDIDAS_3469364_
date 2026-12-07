@@ -1,14 +1,3 @@
-USE patitas_perdidas_bd;
-
--- 1. Asegurar columna password antes de insertar usuarios (evita error de NOT NULL tras INSERT)
-ALTER TABLE cliente
-    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NOT NULL AFTER correo;
-
-ALTER TABLE director
-    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NOT NULL AFTER correo;
-
-ALTER TABLE fundacion
-    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NULL AFTER correo;
 
 CREATE TABLE IF NOT EXISTS administrador (
     id_di SMALLINT NOT NULL AUTO_INCREMENT,
@@ -101,3 +90,12 @@ INSERT IGNORE INTO mac_ad_vacunas (id_adp, id_vc) VALUES
 INSERT IGNORE INTO proc_adp (id_pa, id_cli, id_adp, estado, direc, observacion, condicion) VALUES
 (1, 1, 1, 'Pendiente', 'Calle 60 # 10-20', 'Visita domiciliaria programada', 'Apartamento - Sin otras mascotas'),
 (2, 2, 2, 'En revisión', 'Carrera 15 # 45-12', 'En revisión de documentos', 'Casa - Con otras mascotas');
+
+ALTER TABLE cliente
+    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NOT NULL AFTER correo;
+
+ALTER TABLE director
+    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NOT NULL AFTER correo;
+
+ALTER TABLE fundacion
+    ADD COLUMN IF NOT EXISTS password VARCHAR(255) NULL AFTER correo;
