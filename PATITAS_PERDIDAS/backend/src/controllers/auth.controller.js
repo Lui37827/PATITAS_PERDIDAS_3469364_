@@ -60,8 +60,8 @@ async function login(req, res) {
     const [columnasCuenta] = await pool.query(
       `SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
        WHERE TABLE_SCHEMA = DATABASE()
-         AND TABLE_NAME IN ('cliente', 'director', 'fundacion', 'administrador')
-         AND COLUMN_NAME IN ('password', 'password_salt')`
+         AND TABLE_NAME IN ('cliente', 'empleado')
+         AND COLUMN_NAME IN ('password', 'password_hash', 'password_salt')`
     );
     const columnasPorTabla = new Map();
     for (const columna of columnasCuenta) {
@@ -76,41 +76,35 @@ async function login(req, res) {
         tabla: 'cliente',
         id: 'id_cli',
         nombre: "CONCAT(nom, ' ', ape)",
-        rol: 'persona',
+        rol: "'persona'",
       },
       {
-        tabla: 'director',
-        id: 'id_di',
-        nombre: "CONCAT(nom_di, ' ', ape_di)",
-        rol: 'fundacion',
-      },
-      {
-        tabla: 'fundacion',
-        id: 'id_fun',
-        nombre: 'nom',
-        rol: 'fundacion',
-      },
-      {
-        tabla: 'administrador',
-        id: 'id_di',
-        nombre: "CONCAT(nom_di, ' ', ape_di)",
-        rol: 'admin',
+        tabla: 'empleado',
+        id: 'id_emp',
+        nombre: "CONCAT(nom, ' ', ape)",
+        rol: "CASE WHEN UPPER(rol) = 'ADMINISTRADOR' THEN 'admin' ELSE 'fundacion' END",
       },
     ];
 
     const consultasCuenta = cuentas
-      .filter((cuenta) => columnasPorTabla.get(cuenta.tabla)?.has('password'))
+      .filter((cuenta) => {
+        const columnas = columnasPorTabla.get(cuenta.tabla);
+        return columnas?.has('password_hash') || columnas?.has('password');
+      })
       .map((cuenta) => {
         const columnas = columnasPorTabla.get(cuenta.tabla);
+        const password = columnas.has('password_hash') ? 'password_hash' : 'password';
         const salt = columnas.has('password_salt') ? 'password_salt' : 'NULL';
         return `SELECT ${cuenta.id} AS id, ${cuenta.nombre} AS nombre,
-                       correo AS email, password, ${salt} AS password_salt,
-                       '${cuenta.rol}' AS rol
+                       correo AS email, ${password} AS password, ${salt} AS password_salt,
+                       ${cuenta.rol} AS rol
                 FROM ${cuenta.tabla} WHERE LOWER(correo) = ?`;
       });
 
     if (consultasCuenta.length === 0) {
-      return res.status(401).json({ mensaje: 'Correo o contraseña incorrectos' });
+      return res.status(503).json({
+        mensaje: 'La base de datos aún no tiene configuradas las contraseñas. Ejecuta backend/DATABASE/seguridad.sql.',
+      });
     }
 
     const [filas] = await pool.query(
@@ -139,6 +133,10 @@ async function login(req, res) {
      * generar el token JWT que el frontend guardara para
      * demostrar, en cada peticion futura que ya inicio sesion
      */
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET no está configurado');
+    }
+
     const token = jwt.sign(
       { id: usuario.id, email: usuario.email, rol: usuario.rol },
       process.env.JWT_SECRET,

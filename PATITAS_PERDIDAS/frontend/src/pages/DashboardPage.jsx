@@ -104,13 +104,32 @@ export default function DashboardPage() {
 
   return (
     <div className="d-flex flex-column min-vh-100">
-      {/* Navbar superior igual al diseño */}
-      <nav className="navbar navbar-expand-lg navbar-dark pp-navbar px-3 py-2 sticky-top shadow-sm">
-        <div className="container">
-          <Link className="navbar-brand fw-bold d-flex align-items-center gap-2" to="/">
-            <i className="bi bi-heart-pulse-fill"></i>
-            <span>Patitas Perdidas</span>
+      {/* Navbar superior */}
+      <nav className="navbar navbar-expand-lg navbar-dark pp-navbar px-2 px-lg-4 py-2 sticky-top">
+        <div className="container-fluid px-lg-4">
+          <Link className="navbar-brand fw-bold d-flex align-items-center gap-2 me-lg-4" to="/">
+            <span className="pp-brand-icon d-inline-flex align-items-center justify-content-center">
+              <i className="bi bi-heart-pulse-fill"></i>
+            </span>
+            <span className="pp-brand-name">Patitas Perdidas</span>
           </Link>
+
+          <div className="dropdown d-none d-lg-block">
+            <button
+              type="button"
+              className="btn btn-link nav-link text-white text-decoration-none dropdown-toggle px-2"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+            >
+              Explorar
+            </button>
+            <ul className="dropdown-menu dropdown-menu-dark shadow">
+              <li><a className="dropdown-item" href="#estadisticas">Datos y mapa</a></li>
+              <li><a className="dropdown-item" href="#reportes">Mascotas perdidas</a></li>
+              <li><a className="dropdown-item" href="#acciones">Fundaciones y eventos</a></li>
+            </ul>
+          </div>
+
           <button
             className="navbar-toggler"
             type="button"
@@ -123,7 +142,7 @@ export default function DashboardPage() {
             <span className="navbar-toggler-icon"></span>
           </button>
           <div className="collapse navbar-collapse" id="ppNavbar">
-            <ul className="navbar-nav me-auto mb-2 mb-lg-0 gap-1 small">
+            <ul className="navbar-nav d-lg-none me-auto mb-2 mb-lg-0 gap-1 small">
               <li className="nav-item">
                 <a className="nav-link active fw-semibold" href="#inicio">
                   <i className="bi bi-house-door me-1"></i>Inicio
@@ -149,14 +168,9 @@ export default function DashboardPage() {
                   <i className="bi bi-calendar-event me-1"></i>Eventos
                 </a>
               </li>
-              <li className="nav-item">
-                <a className="btn btn-sm pp-btn-donar rounded-pill px-3 ms-lg-2" href="#acciones">
-                  <i className="bi bi-heart-fill me-1"></i>Donar
-                </a>
-              </li>
             </ul>
 
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2 ms-lg-auto">
               {usuario ? (
                 <>
                   <span className="text-white small me-1">
@@ -169,14 +183,18 @@ export default function DashboardPage() {
                 </>
               ) : (
                 <>
-                  <Link to="/login" className="btn btn-sm btn-outline-light">
+                  <a className="btn pp-nav-donate rounded-pill px-3" href="#acciones">
+                    <i className="bi bi-heart-fill me-1"></i>Donar
+                  </a>
+                  <Link to="/login" className="btn pp-nav-outline rounded-pill px-3">
+                    <i className="bi bi-box-arrow-in-right me-1"></i>
                     Iniciar sesión
                   </Link>
-                  <Link to="/login" className="btn btn-sm btn-outline-light">
+                  <Link to="/login" className="btn pp-nav-light rounded-pill px-3">
                     <i className="bi bi-person-plus me-1"></i>Registrarse
                   </Link>
-                  <Link to="/login" className="btn btn-sm btn-light fw-semibold text-dark">
-                    + Publicar
+                  <Link to="/login" className="btn pp-nav-light rounded-pill px-3 fw-semibold">
+                    <i className="bi bi-plus-lg me-1"></i>Publicar
                   </Link>
                 </>
               )}
@@ -186,25 +204,25 @@ export default function DashboardPage() {
       </nav>
 
       {/* Sección 1: Hero principal */}
-      <section id="inicio" className="pp-hero py-5">
-        <div className="container py-3">
-          <div className="row align-items-center g-4">
+      <section id="inicio" className="pp-hero">
+        <div className="container-fluid px-lg-4 py-5">
+          <div className="row align-items-center g-4 px-lg-2">
             <div className="col-lg-6">
-              <span className="badge rounded-pill bg-white bg-opacity-10 text-white px-3 py-2 mb-3">
+              <span className="pp-location-badge d-inline-flex align-items-center mb-4">
                 <i className="bi bi-geo-alt-fill me-1"></i>BOGOTÁ, COLOMBIA
               </span>
-              <h1 className="display-4 fw-bold lh-1 mb-3">
-                Juntos encontramos a tu mascota
+              <h1 className="pp-hero-title mb-4">
+                Juntos<br />encontramos<br />a tu mascota
               </h1>
-              <p className="lead opacity-75 mb-4">
+              <p className="pp-hero-copy mb-4">
                 Encuentra, reporta, adopta y ayuda. La plataforma comunitaria de búsqueda y adopción de mascotas en Bogotá.
               </p>
-              <div className="d-flex flex-wrap gap-3">
-                <a href="#reportes" className="btn btn-light btn-lg fw-semibold px-4 text-dark">
-                  <i className="bi bi-search me-2"></i>Ver mascotas perdidas
+              <div className="d-flex flex-wrap gap-3 pp-hero-actions">
+                <a href="#reportes" className="btn pp-action-light px-4">
+                  <i className="bi bi-paw me-2"></i>Ver mascotas<br className="d-sm-none" /> perdidas
                 </a>
-                <a href="#acciones" className="btn btn-outline-light btn-lg fw-semibold px-4">
-                  <i className="bi bi-heart me-2"></i>Adoptar una mascota
+                <a href="#acciones" className="btn pp-action-outline px-4">
+                  <i className="bi bi-heart me-2"></i>Adoptar una<br className="d-sm-none" /> mascota
                 </a>
               </div>
             </div>
