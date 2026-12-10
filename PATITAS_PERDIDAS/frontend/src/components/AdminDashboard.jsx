@@ -42,7 +42,7 @@ const SECTIONS = {
     ],
   },
   perdidas: {
-    title: "Mascotas reportadas",
+    title: "Mascotas perdidas",
     key: "mascotasPerdidas",
     empty: "No hay reportes de mascotas perdidas.",
     columns: [
@@ -181,6 +181,7 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
   const [busquedaCliente, setBusquedaCliente] = useState("");
   const [detalleCliente, setDetalleCliente] = useState(null);
   const [estadosFundacion, setEstadosFundacion] = useState({});
+  const [estadosMascota, setEstadosMascota] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
@@ -248,6 +249,13 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
 
   const cambiarEstadoFundacion = (id) => {
     setEstadosFundacion((actuales) => ({
+      ...actuales,
+      [id]: actuales[id] === "Suspendida" ? "Activa" : "Suspendida",
+    }));
+  };
+
+  const cambiarEstadoMascota = (id) => {
+    setEstadosMascota((actuales) => ({
       ...actuales,
       [id]: actuales[id] === "Suspendida" ? "Activa" : "Suspendida",
     }));
@@ -321,6 +329,12 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
             <h1 className="pp-admin-title h4 fw-bold mb-0">
               {seccion?.title || (seccionActiva === "dashboard" ? "Control general" : "Estadísticas")}
             </h1>
+            {seccionActiva !== "perdidas" && (
+              <button type="button" onClick={refrescar} className="btn btn-sm pp-admin-refresh" disabled={cargando}>
+                <i className="bi bi-arrow-clockwise me-1"></i>
+                {cargando ? "Cargando..." : "Actualizar datos"}
+              </button>
+            )}
             <button type="button" onClick={refrescar} className="btn btn-sm pp-admin-refresh" disabled={cargando}>
               <i className="bi bi-arrow-clockwise me-1"></i>
               {cargando ? "Cargando..." : "Actualizar datos"}
@@ -439,6 +453,7 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
           )}
 
           {!cargando && !error && seccion && (
+            <section className={`card pp-admin-section border-0 p-3 p-md-4 ${seccionActiva === "perdidas" ? "pp-admin-pet-section" : ""}`}>
             <section className="card pp-admin-section border-0 p-3 p-md-4">
               {seccionActiva === "clientes" ? (
                 <>
@@ -589,6 +604,16 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                     </>
                   ) : seccionActiva === "perdidas" ? (
                     <>
+                      <div className="pp-admin-pet-list">
+                        {filas("mascotasPerdidas").map((mascota) => {
+                          const suspendida = estadosMascota[mascota.id] === "Suspendida";
+                          return (
+                            <article className="pp-admin-pet-row" key={mascota.id}>
+                              <div className="min-w-0">
+                                <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                  <span className={`badge pp-admin-status-active ${suspendida ? "pp-admin-status-suspended" : ""}`}>
+                                    {suspendida ? "Suspendida" : "Activa"}
+                                  </span>
                       <h2 className="h6 fw-bold mb-4">Mascotas perdidas</h2>
                       <div className="pp-admin-pet-list">
                         {filas("mascotasPerdidas").map((mascota) => (
@@ -603,6 +628,19 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                                 <div className="fw-bold text-truncate">{mascota.mascota || "Mascota reportada"}</div>
                                 <div className="extra-small text-muted">{mascota.barrio || mascota.localidad || "Bogotá"} · {mostrarFecha(mascota.fecha)}</div>
                               </div>
+                              <div className="d-flex gap-2 flex-shrink-0">
+                                <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
+                                <button
+                                  type="button"
+                                  className={`btn btn-sm pp-admin-action-danger-soft ${suspendida ? "active" : ""}`}
+                                  onClick={() => cambiarEstadoMascota(mascota.id)}
+                                >
+                                  {suspendida ? "Reactivar" : "Suspender"}
+                                </button>
+                              </div>
+                            </article>
+                          );
+                        })}
                             </div>
                             <div className="d-flex gap-2">
                               <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
