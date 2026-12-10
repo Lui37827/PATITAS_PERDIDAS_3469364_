@@ -335,6 +335,10 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                 {cargando ? "Cargando..." : "Actualizar datos"}
               </button>
             )}
+            <button type="button" onClick={refrescar} className="btn btn-sm pp-admin-refresh" disabled={cargando}>
+              <i className="bi bi-arrow-clockwise me-1"></i>
+              {cargando ? "Cargando..." : "Actualizar datos"}
+            </button>
           </div>
 
           {error && (
@@ -450,6 +454,7 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
 
           {!cargando && !error && seccion && (
             <section className={`card pp-admin-section border-0 p-3 p-md-4 ${seccionActiva === "perdidas" ? "pp-admin-pet-section" : ""}`}>
+            <section className="card pp-admin-section border-0 p-3 p-md-4">
               {seccionActiva === "clientes" ? (
                 <>
                   <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
@@ -609,6 +614,15 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                                   <span className={`badge pp-admin-status-active ${suspendida ? "pp-admin-status-suspended" : ""}`}>
                                     {suspendida ? "Suspendida" : "Activa"}
                                   </span>
+                      <h2 className="h6 fw-bold mb-4">Mascotas perdidas</h2>
+                      <div className="pp-admin-pet-list">
+                        {filas("mascotasPerdidas").map((mascota) => (
+                          <article className="pp-admin-pet-row" key={mascota.id}>
+                            <div className="d-flex align-items-center gap-3 min-w-0">
+                              <span className="pp-admin-pet-avatar-lg"><i className="bi bi-search-heart"></i></span>
+                              <div className="min-w-0">
+                                <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                  <span className="badge pp-admin-status-active">Activa</span>
                                   <span className="extra-small text-muted">{mascota.especie || "Mascota"}</span>
                                 </div>
                                 <div className="fw-bold text-truncate">{mascota.mascota || "Mascota reportada"}</div>
@@ -627,6 +641,13 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                             </article>
                           );
                         })}
+                            </div>
+                            <div className="d-flex gap-2">
+                              <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
+                              <button type="button" className="btn btn-sm pp-admin-action-danger-soft">Suspender</button>
+                            </div>
+                          </article>
+                        ))}
                         {filas("mascotasPerdidas").length === 0 && (
                           <p className="text-muted small text-center py-4 mb-0">{SECTIONS.perdidas.empty}</p>
                         )}

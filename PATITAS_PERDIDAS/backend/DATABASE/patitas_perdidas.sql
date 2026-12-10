@@ -7,20 +7,20 @@ COLLATE utf8mb4_unicode_ci;
 USE patitas_perdidas_bd;
 
 -- 1. Actores principales
-CREATE TABLE director (
-    id_di SMALLINT NOT NULL AUTO_INCREMENT,
-    nom_di VARCHAR(50) NOT NULL,
-    ape_di VARCHAR(50) NOT NULL,
+CREATE TABLE empleado (
+    id_emp SMALLINT NOT NULL AUTO_INCREMENT,
+    nom VARCHAR(50) NOT NULL,
+    ape VARCHAR(50) NOT NULL,
     doc VARCHAR(20) NOT NULL,
+    rol ENUM('Director', 'Administrador', 'Empleado') NOT NULL DEFAULT 'Director',
+    correo VARCHAR(100),
     tel VARCHAR(15),
-    correo VARCHAR(100) NOT NULL,
-    fec_na DATE NULL,
-    PRIMARY KEY (id_di)
+    PRIMARY KEY (id_emp)
 ) ENGINE=InnoDB;
 
 CREATE TABLE fundacion (
     id_fun SMALLINT NOT NULL AUTO_INCREMENT,
-    id_di SMALLINT NOT NULL,
+    id_emp SMALLINT NOT NULL,
     nit VARCHAR(20) NOT NULL,
     tel VARCHAR(15),
     correo VARCHAR(100),
@@ -29,20 +29,24 @@ CREATE TABLE fundacion (
     mision VARCHAR(500),
     vision VARCHAR(500),
     PRIMARY KEY (id_fun),
-    CONSTRAINT fk_fundacion_director
-        FOREIGN KEY (id_di) REFERENCES director(id_di)
+    CONSTRAINT fk_fundacion_empleado
+        FOREIGN KEY (id_emp) REFERENCES empleado(id_emp)
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE cliente (
     id_cli SMALLINT NOT NULL AUTO_INCREMENT,
+    id_emp SMALLINT NULL,
     nom VARCHAR(50) NOT NULL,
     ape VARCHAR(50) NOT NULL,
     doc VARCHAR(20) NOT NULL,
     correo VARCHAR(100) NOT NULL,
     tel VARCHAR(15),
     fec_na DATE NULL,
-    PRIMARY KEY (id_cli)
+    PRIMARY KEY (id_cli),
+    CONSTRAINT fk_cliente_empleado
+        FOREIGN KEY (id_emp) REFERENCES empleado(id_emp)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- 2. Sedes (con localidad y barrio integrados)
@@ -144,6 +148,7 @@ CREATE TABLE proc_adp (
 CREATE TABLE reporte_mascota (
     id_rm SMALLINT NOT NULL AUTO_INCREMENT,
     id_mp SMALLINT NOT NULL,
+    id_cli SMALLINT NULL,
     tipo_reporte ENUM('Avistamiento', 'En resguardo') NOT NULL DEFAULT 'Avistamiento',
     localidad VARCHAR(50) NULL,
     barrio VARCHAR(60) NULL,
@@ -154,7 +159,10 @@ CREATE TABLE reporte_mascota (
     PRIMARY KEY (id_rm),
     CONSTRAINT fk_reporte_macpr
         FOREIGN KEY (id_mp) REFERENCES mac_pr(id_mp)
-        ON UPDATE CASCADE ON DELETE CASCADE
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_reporte_mascota_cliente
+        FOREIGN KEY (id_cli) REFERENCES cliente(id_cli)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE evento (
