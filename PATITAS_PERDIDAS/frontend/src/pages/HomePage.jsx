@@ -4,18 +4,18 @@ import api from "../services/api";
 
 const DEMOS = {
   persona: {
-    email: "maria@ejemplo.com",
-    password: "demo1234",
+    email: "andres.silva@correo.com",
+    password: "Cliente123*",
     sub: "Ingresa con tu cuenta personal",
   },
   fundacion: {
-    email: "contacto@patitascallejeras.org",
-    password: "demo1234",
+    email: "contacto@huellitacallejeras.org",
+    password: "Admin123*",
     sub: "Ingresa con la cuenta de tu fundación",
   },
   admin: {
-    email: "admin@patitasperdidas.org",
-    password: "demo1234",
+    email: "mariana@huellitacallejeros.org",
+    password: "Admin123*",
     sub: "Ingresa con la cuenta de administrador",
   },
 };
@@ -52,9 +52,23 @@ export default function LoginPage() {
     setCargando(true);
     try {
       const { data } = await api.post("/auth/login", form);
+      const rolUsuario = String(data?.usuario?.rol || "").trim().toLowerCase();
+      const rutasPorRol = {
+        persona: "/persona",
+        fundacion: "/fundacion",
+        admin: "/admin",
+        administrador: "/admin",
+      };
+      const rutaDestino = rutasPorRol[rolUsuario];
+
+      if (!rutaDestino) {
+        setError("El backend devolvió un rol de usuario no reconocido.");
+        return;
+      }
+
       if (data?.token) localStorage.setItem("token", data.token);
       if (data?.usuario) localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      navigate(data?.usuario?.rol === "admin" ? "/admin" : "/");
+      navigate(rutaDestino);
     } catch (err) {
       setError(err.response?.data?.mensaje || "No se pudo iniciar sesión.");
     } finally {
@@ -146,7 +160,7 @@ export default function LoginPage() {
               <Link to="/recuperar" className="text-muted text-decoration-none">¿Olvidaste tu contraseña?</Link>
             </div>
             <span className="text-muted">¿No tienes cuenta? </span>
-            <Link to="/registro" className="text-success fw-semibold text-decoration-none">Regístrate aquí</Link>
+            <Link to="/acceso" className="text-success fw-semibold text-decoration-none">Regístrate aquí</Link>
           </div>
         </div>
       </div>

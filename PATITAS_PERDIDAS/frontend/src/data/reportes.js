@@ -1,0 +1,48 @@
+const REPORTES = [
+  {
+    id: "p1",
+    titulo: "Golden Retriever Max",
+    raza: "Perro · Golden Retriever",
+    especie: "Perro",
+    localidad: "Chapinero",
+    lugar: "Parque El Virrey, Chapinero",
+    fecha: "2025-01-10",
+    estado: "Activa",
+    foto: "https://images.unsplash.com/photo-1714247084434-49bbc3ebf577?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "p2",
+    titulo: "Gata persa Luna",
+    raza: "Gato · Persa",
+    especie: "Gato",
+    localidad: "Usaquén",
+    lugar: "Barrio Cedritos, Usaquén",
+    fecha: "2025-01-18",
+    estado: "Activa",
+    foto: "https://images.unsplash.com/photo-1651777229167-abca200f3fec?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "p3",
+    titulo: "Labrador negro Rocky",
+    raza: "Perro · Labrador",
+    especie: "Perro",
+    localidad: "Barrios Unidos",
+    lugar: "Parque de la 93, Barrios Unidos",
+    fecha: "2025-01-25",
+    estado: "Activa",
+    foto: "https://images.unsplash.com/photo-1630053905273-2dd2f41f0127?auto=format&fit=crop&w=800&q=80",
+  },
+  {
+    id: "p4",
+    titulo: "Gato siamés Mimi",
+    raza: "Gato · Siamés",
+    especie: "Gato",
+    localidad: "Chapinero",
+    lugar: "Chapinero Alto",
+    fecha: "2025-02-02",
+    estado: "Activa",
+    foto: "https://images.unsplash.com/photo-1771440184417-8d6e24b1eb99?auto=format&fit=crop&w=800&q=80",
+  },
+];
+
+export default REPORTES;

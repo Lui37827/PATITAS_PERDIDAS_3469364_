@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 export default function RegistroView({ onBack, onRegisterSuccess }) {
   const navigate = useNavigate();
@@ -46,12 +47,12 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
       ? formData.nom.trim() && formData.ape.trim()
       : formData.nombreFundacion.trim() && formData.responsable.trim() && formData.nit.trim();
 
-    if (!datosBasicosCompletos || !formData.correo.trim()) {
+    if (!datosBasicosCompletos || !formData.doc.trim() || !formData.correo.trim()) {
       setMensaje({
         tipo: "error",
         texto: tipoCuenta === "persona"
-          ? "Completa nombre, apellido y correo."
-          : "Completa el nombre de la fundación, responsable, NIT y correo.",
+          ? "Completa nombre, apellido, documento y correo."
+          : "Completa el nombre de la fundación, responsable, NIT, documento y correo.",
       });
       return;
     }
@@ -77,43 +78,33 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
       rol: "persona",
       nom: formData.nom.trim(),
       ape: formData.ape.trim(),
+      doc: formData.doc.trim(),
       correo: formData.correo.trim().toLowerCase(),
       tel: formData.tel.trim() || null,
       fec_na: formData.fec_na || null,
       localidad: formData.localidad,
       password: formData.password,
+      privacidad: formData.privacidad,
     } : {
       rol: "fundacion",
       nombreFundacion: formData.nombreFundacion.trim(),
       tipoFundacion: formData.tipoFundacion,
       responsable: formData.responsable.trim(),
+      doc: formData.doc.trim(),
       nit: formData.nit.trim(),
       correo: formData.correo.trim().toLowerCase(),
       tel: formData.tel.trim() || null,
       localidad: formData.localidad,
       password: formData.password,
+      privacidad: formData.privacidad,
     };
 
     try {
-      const response = await fetch("http://localhost:3000/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setMensaje({
-          tipo: "error",
-          texto: data.message || "No se pudo completar el registro.",
-        });
-        return;
-      }
+      const { data } = await api.post("/auth/register", payload);
 
       setMensaje({
         tipo: "exito",
-        texto: "¡Cuenta creada con éxito!",
+        texto: data.mensaje || "Registro guardado en MySQL.",
       });
 
       setFormData({
@@ -133,24 +124,13 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
         privacidad: false,
       });
 
-      onRegisterSuccess?.(data.data || payload);
-    } catch {
-      // Respaldo local en React si el servidor aún no está encendido
-      const usuariosGuardados = JSON.parse(
-        localStorage.getItem("patitas_usuarios") || "[]"
-      );
-      usuariosGuardados.push(payload);
-      localStorage.setItem(
-        "patitas_usuarios",
-        JSON.stringify(usuariosGuardados)
-      );
-
+      onRegisterSuccess?.(data.usuario);
+    } catch (error) {
       setMensaje({
-        tipo: "exito",
-        texto: "Registro guardado localmente (sin conexión al servidor).",
+        tipo: "error",
+        texto: error.response?.data?.mensaje
+          || "No se pudo conectar con el servidor. Verifica que el backend esté activo e inténtalo de nuevo.",
       });
-
-      onRegisterSuccess?.(payload);
     } finally {
       setEnviando(false);
     }
@@ -161,7 +141,7 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
       <div className="container pp-register-container">
         <button
           type="button"
-          onClick={onBack || (() => navigate("/login"))}
+          onClick={onBack || (() => navigate("/acceso"))}
           className="btn btn-link pp-register-back text-decoration-none px-0 mb-3"
         >
           <i className="bi bi-arrow-left me-1"></i>Volver
@@ -243,6 +223,20 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
                 </>
               )}
 
+              <div className={tipoCuenta === "persona" ? "col-12 col-sm-6" : "col-12"}>
+                <label className="pp-field-label" htmlFor="registro-documento">
+                  {tipoCuenta === "fundacion" ? "Documento del responsable *" : "Documento *"}
+                </label>
+                <input id="registro-documento" type="text" name="doc" className="form-control pp-register-input" placeholder="Número de documento" value={formData.doc} onChange={handleChange} maxLength={20} required />
+              </div>
+
+              {tipoCuenta === "persona" && (
+                <div className="col-12 col-sm-6">
+                  <label className="pp-field-label" htmlFor="registro-fecha-nacimiento">Fecha de nacimiento</label>
+                  <input id="registro-fecha-nacimiento" type="date" name="fec_na" className="form-control pp-register-input" value={formData.fec_na} onChange={handleChange} autoComplete="bday" />
+                </div>
+              )}
+
               <div className="col-12">
                 <label className="pp-field-label" htmlFor="registro-correo">Correo electrónico *</label>
                 <input id="registro-correo" type="email" name="correo" className="form-control pp-register-input" placeholder={tipoCuenta === "persona" ? "juan@correo.com" : "contacto@fundacion.com"} value={formData.correo} onChange={handleChange} required />
@@ -287,6 +281,7 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
                       <label className="pp-field-label" htmlFor="registro-localidad-fundacion">Localidad *</label>
                       <select id="registro-localidad-fundacion" name="localidad" className="form-select pp-register-input" value={formData.localidad} onChange={handleChange}>
                         <option value="">Selecciona</option>
+                        <option>Bogotá</option>
                         <option>Usaquén</option>
                         <option>Chapinero</option>
                         <option>Suba</option>
@@ -331,7 +326,7 @@ export default function RegistroView({ onBack, onRegisterSuccess }) {
           <button
             type="button"
             className="btn btn-link pp-register-login p-0 align-baseline text-decoration-none fw-semibold"
-            onClick={() => navigate("/login")}
+            onClick={() => navigate("/acceso")}
           >
             Inicia sesión
           </button>

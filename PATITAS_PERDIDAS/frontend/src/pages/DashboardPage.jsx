@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AdminDashboard from "../components/AdminDashboard";
 import FundacionDashboard from "../components/FundacionDashboard";
+import REPORTES from "../data/reportes";
 
 const HERO_CARDS = [
   { valor: 7, titulo: "Reportes activos", sub: "mascotas perdidas", icon: "bi-exclamation-circle" },
@@ -22,41 +23,6 @@ const ESTADISTICAS = [
   { valor: 1, label: "Mascotas encontradas" },
   { valor: 5, label: "En adopción" },
   { valor: 1, label: "Adoptadas con éxito" },
-];
-
-const REPORTES = [
-  {
-    id: "p1",
-    titulo: "Golden Retriever Max",
-    raza: "Perro · Golden Retriever",
-    lugar: "Parque El Virrey, Chapinero",
-    fecha: "2025-01-10",
-    foto: "https://images.unsplash.com/photo-1714247084434-49bbc3ebf577?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    id: "p2",
-    titulo: "Gata persa Luna",
-    raza: "Gato · Persa",
-    lugar: "Barrio Cedritos, Usaquén",
-    fecha: "2025-01-18",
-    foto: "https://images.unsplash.com/photo-1651777229167-abca200f3fec?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    id: "p3",
-    titulo: "Labrador negro Rocky",
-    raza: "Perro · Labrador",
-    lugar: "Parque de la 93, Barrios Unidos",
-    fecha: "2025-01-25",
-    foto: "https://images.unsplash.com/photo-1630053905273-2dd2f41f0127?auto=format&fit=crop&w=600&q=80",
-  },
-  {
-    id: "p4",
-    titulo: "Gato siamés Mimi",
-    raza: "Gato · Siamés",
-    lugar: "Chapinero Alto",
-    fecha: "2025-02-02",
-    foto: "https://images.unsplash.com/photo-1771440184417-8d6e24b1eb99?auto=format&fit=crop&w=600&q=80",
-  },
 ];
 
 function leerUsuario() {
@@ -87,7 +53,7 @@ export default function DashboardPage() {
     return (
       <AdminDashboard
         usuario={usuario}
-        onVolver={() => navigate("/login")}
+        onVolver={() => navigate("/acceso")}
         onLogout={cerrarSesion}
       />
     );
@@ -125,7 +91,7 @@ export default function DashboardPage() {
             </button>
             <ul className="dropdown-menu dropdown-menu-dark shadow">
               <li><a className="dropdown-item" href="#estadisticas">Datos y mapa</a></li>
-              <li><a className="dropdown-item" href="#reportes">Mascotas perdidas</a></li>
+              <li><button type="button" className="dropdown-item" disabled>Mascotas perdidas</button></li>
               <li><a className="dropdown-item" href="#acciones">Fundaciones y eventos</a></li>
             </ul>
           </div>
@@ -154,9 +120,9 @@ export default function DashboardPage() {
                 </a>
               </li>
               <li className="nav-item">
-                <a className="nav-link" href="#reportes">
+                <button type="button" className="nav-link" disabled>
                   <i className="bi bi-search me-1"></i>Mascotas perdidas
-                </a>
+                </button>
               </li>
               <li className="nav-item">
                 <a className="nav-link" href="#acciones">
@@ -186,14 +152,14 @@ export default function DashboardPage() {
                   <a className="btn pp-nav-donate rounded-pill px-3" href="#acciones">
                     <i className="bi bi-heart-fill me-1"></i>Donar
                   </a>
-                  <Link to="/login" className="btn pp-nav-outline rounded-pill px-3">
+                  <Link to="/acceso" className="btn pp-nav-outline rounded-pill px-3">
                     <i className="bi bi-box-arrow-in-right me-1"></i>
                     Iniciar sesión
                   </Link>
-                  <Link to="/login" className="btn pp-nav-light rounded-pill px-3">
+                  <Link to="/acceso" className="btn pp-nav-light rounded-pill px-3">
                     <i className="bi bi-person-plus me-1"></i>Registrarse
                   </Link>
-                  <Link to="/login" className="btn pp-nav-light rounded-pill px-3 fw-semibold">
+                  <Link to="/acceso" className="btn pp-nav-light rounded-pill px-3 fw-semibold">
                     <i className="bi bi-plus-lg me-1"></i>Publicar
                   </Link>
                 </>
@@ -218,9 +184,9 @@ export default function DashboardPage() {
                 Encuentra, reporta, adopta y ayuda. La plataforma comunitaria de búsqueda y adopción de mascotas en Bogotá.
               </p>
               <div className="d-flex flex-wrap gap-3 pp-hero-actions">
-                <a href="#reportes" className="btn pp-action-light px-4">
+                <button type="button" className="btn pp-action-light px-4" disabled>
                   <i className="bi bi-paw me-2"></i>Ver mascotas<br className="d-sm-none" /> perdidas
-                </a>
+                </button>
                 <a href="#acciones" className="btn pp-action-outline px-4">
                   <i className="bi bi-heart me-2"></i>Adoptar una<br className="d-sm-none" /> mascota
                 </a>
@@ -280,9 +246,9 @@ export default function DashboardPage() {
         <div id="reportes" className="mb-5">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <h2 className="h4 fw-bold mb-0">Reportes recientes</h2>
-            <a href="#reportes" className="text-decoration-none fw-semibold pp-green-text small">
+            <button type="button" className="text-decoration-none fw-semibold pp-green-text small border-0 bg-transparent" disabled>
               Ver todos <i className="bi bi-arrow-right"></i>
-            </a>
+            </button>
           </div>
 
           <div className="row g-4">
@@ -321,9 +287,9 @@ export default function DashboardPage() {
               <p className="small opacity-75 mb-4">
                 Publica un reporte y deja que la comunidad de Bogotá te ayude a encontrarla.
               </p>
-              <Link to="/login" className="btn btn-light fw-semibold px-4" style={{ color: "#c85c3a" }}>
+              <button type="button" className="btn btn-light fw-semibold px-4" style={{ color: "#c85c3a" }} disabled>
                 + Publicar reporte
-              </Link>
+              </button>
             </div>
           </div>
 

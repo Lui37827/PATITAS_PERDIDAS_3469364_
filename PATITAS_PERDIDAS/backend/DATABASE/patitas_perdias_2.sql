@@ -12,6 +12,7 @@ ALTER TABLE cliente
     ADD COLUMN IF NOT EXISTS intentos_fallidos TINYINT UNSIGNED NOT NULL DEFAULT 0 AFTER password_salt,
     ADD COLUMN IF NOT EXISTS bloqueado_hasta TIMESTAMP NULL DEFAULT NULL AFTER intentos_fallidos,
     ADD COLUMN IF NOT EXISTS fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER fec_na,
+    ADD COLUMN IF NOT EXISTS localidad VARCHAR(50) NULL AFTER fec_na,
     ADD COLUMN IF NOT EXISTS fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER fecha_creacion;
 
 ALTER TABLE empleado
@@ -24,46 +25,64 @@ ALTER TABLE empleado
     ADD COLUMN IF NOT EXISTS fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP AFTER tel,
     ADD COLUMN IF NOT EXISTS fecha_actualizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP AFTER fecha_creacion;
 
+ALTER TABLE fundacion
+    ADD UNIQUE INDEX uq_fundacion_nit (nit),
+    ADD COLUMN IF NOT EXISTS tipo_fundacion VARCHAR(80) NULL AFTER nom,
+    ADD COLUMN IF NOT EXISTS estado VARCHAR(30) NOT NULL DEFAULT 'En revisión' AFTER tipo_fundacion;
+
 DELIMITER $$
 
+DROP TRIGGER IF EXISTS trg_cliente_before_insert$$
 CREATE TRIGGER trg_cliente_before_insert
 BEFORE INSERT ON cliente
 FOR EACH ROW
 BEGIN
-    SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-    SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, COALESCE(NEW.password_hash, '')), 256);
+    IF NEW.password_salt IS NULL THEN
+        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+        SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, COALESCE(NEW.password_hash, '')), 256);
+    END IF;
 END$$
 
+DROP TRIGGER IF EXISTS trg_cliente_before_update$$
 CREATE TRIGGER trg_cliente_before_update
 BEFORE UPDATE ON cliente
 FOR EACH ROW
 BEGIN
-    IF NEW.password_hash <> OLD.password_hash
-    AND NEW.password_hash <> SHA2(CONCAT(OLD.password_salt, NEW.password_hash), 256) THEN
-        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-        SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+    IF NEW.password_hash IS NOT NULL AND NOT (NEW.password_hash <=> OLD.password_hash) THEN
+        IF OLD.password_salt IS NULL
+        OR NEW.password_hash <> SHA2(CONCAT(OLD.password_salt, NEW.password_hash), 256) THEN
+            SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+            SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+        END IF;
     END IF;
 END$$
 
+DROP TRIGGER IF EXISTS trg_empleado_before_insert$$
 CREATE TRIGGER trg_empleado_before_insert
 BEFORE INSERT ON empleado
 FOR EACH ROW
 BEGIN
-    SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-    SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, COALESCE(NEW.password_hash, '')), 256);
+    IF NEW.password_salt IS NULL THEN
+        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+        SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, COALESCE(NEW.password_hash, '')), 256);
+    END IF;
 END$$
 
+DROP TRIGGER IF EXISTS trg_empleado_before_update$$
 CREATE TRIGGER trg_empleado_before_update
 BEFORE UPDATE ON empleado
 FOR EACH ROW
 BEGIN
-    IF NEW.password_hash <> OLD.password_hash
-    AND NEW.password_hash <> SHA2(CONCAT(OLD.password_salt, NEW.password_hash), 256) THEN
-        SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
-        SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+    IF NEW.password_hash IS NOT NULL AND NOT (NEW.password_hash <=> OLD.password_hash) THEN
+        IF OLD.password_salt IS NULL
+        OR NEW.password_hash <> SHA2(CONCAT(OLD.password_salt, NEW.password_hash), 256) THEN
+            SET NEW.password_salt = SHA2(CONCAT(UUID(), RAND()), 256);
+            SET NEW.password_hash = SHA2(CONCAT(NEW.password_salt, NEW.password_hash), 256);
+        END IF;
     END IF;
 END$$
 
+DROP PROCEDURE IF EXISTS sp_login_cliente$$
 CREATE PROCEDURE sp_login_cliente (
     IN p_correo VARCHAR(100),
     IN p_password_plano VARCHAR(255),
@@ -116,6 +135,7 @@ BEGIN
     END IF;
 END$$
 
+DROP PROCEDURE IF EXISTS sp_login_empleado$$
 CREATE PROCEDURE sp_login_empleado (
     IN p_correo VARCHAR(100),
     IN p_password_plano VARCHAR(255),
@@ -233,6 +253,19 @@ INSERT IGNORE INTO empleado (id_emp, nom, ape, doc, rol, tel, correo, password_h
 (1, 'Laura', 'Sánchez', '2030303030', 'Director', '3104567890', 'contacto@huellitacallejeras.org', 'Admin123*'),
 (2, 'Carolina', 'García', '2040404040', 'Director', '3201234567', 'info@proteccionbogota.org', 'Admin123*');
 
+INSERT IGNORE INTO empleado (nom, ape, doc, rol, tel, correo, password_hash) VALUES
+('Mariana', 'Administradora', 'DEMO-MARIANA-001', 'Administrador', NULL, 'mariana@huellitacallejeros.org', 'Admin123*');
+
+UPDATE empleado
+SET rol = 'Administrador', password_hash = 'Admin123*',
+    intentos_fallidos = 0, bloqueado_hasta = NULL
+WHERE correo = 'mariana@huellitacallejeros.org';
+
+UPDATE empleado
+SET rol = 'Director', password_hash = 'Admin123*',
+    intentos_fallidos = 0, bloqueado_hasta = NULL
+WHERE correo = 'contacto@huellitacallejeras.org';
+
 INSERT IGNORE INTO fundacion (id_fun, id_emp, nit, tel, correo, nom, red_s, mision, vision) VALUES
 (1, 1, '900987123-1', '3104567890', 'contacto@huellitacallejeras.org', 'Fundación Huellitas Callejeras', '@huellitascallejeras', 'Rescate y adopción responsable', 'Cero animales en situación de calle'),
 (2, 2, '900654321-9', '3201234567', 'info@proteccionbogota.org', 'Protección Animal Bogotá', '@proteccionbogota', 'Bienestar animal en Bogotá', 'Ciudad protectora de animales');
@@ -244,6 +277,11 @@ INSERT IGNORE INTO sede (id_sed, id_fun, nom_se, localidad, barrio, direc, tel) 
 INSERT IGNORE INTO cliente (id_cli, id_emp, nom, ape, doc, correo, tel, fec_na, password_hash) VALUES
 (1, 1, 'Andrés Felipe', 'Silva', '1030303030', 'andres.silva@correo.com', '3222222222', NULL, 'Cliente123*'),
 (2, 2, 'Valentina', 'Ríos', '1040404040', 'valentina.rios@correo.com', '3333333333', NULL, 'Cliente123*');
+
+UPDATE cliente
+SET password_hash = 'Cliente123*',
+    intentos_fallidos = 0, bloqueado_hasta = NULL
+WHERE correo = 'andres.silva@correo.com';
 
 INSERT IGNORE INTO mac_ad (id_adp, id_sed, m_nom, especie, raza, sexo, estado, edad, foto, fh_p_a, fh_a_t, descri, esteril, dpara) VALUES
 (1, 1, 'Firulais', 'Perro', 'Criollo / Mestizo', 'Macho', 'Disponible', '2 años', '/uploads/mascotas/firulais.jpg', '2026-10-01 09:00:00', NULL, 'Perro muy activo, cariñoso y de color café claro. Tamaño mediano.', 1, 1),

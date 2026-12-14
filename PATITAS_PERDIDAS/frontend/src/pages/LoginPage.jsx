@@ -5,19 +5,19 @@ import api from "../services/api";
 const DEMOS = {
   usuario: {
     email: "andres.silva@correo.com",
-    password: "Cliente2026*",
+    password: "Cliente123*",
     titulo: "Iniciar sesión",
     sub: "Ingresa con tu cuenta personal o de fundación",
   },
   admin: {
-    email: "mariana@huellitascallejeros.org",
-    password: "Director2026*",
+    email: "mariana@huellitacallejeros.org",
+    password: "Admin123*",
     titulo: "Acceso Administrador",
     sub: "Ingresa con tus credenciales administrativas",
   },
   fundacion: {
     email: "contacto@huellitacallejeras.org",
-    password: "huellitas123",
+    password: "Admin123*",
     titulo: "Iniciar sesión",
     sub: "Ingresa con tu cuenta de fundación",
   },
@@ -25,7 +25,6 @@ const DEMOS = {
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [paso, setPaso] = useState("form");
   const [rolVista, setRolVista] = useState("usuario");
   const [form, setForm] = useState({ email: "", password: "" });
   const [verClave, setVerClave] = useState(false);
@@ -38,16 +37,11 @@ export default function LoginPage() {
     setRolVista(rol);
     setError("");
     setForm({ email: "", password: "" });
-    setPaso("form");
   };
 
   const volverPaso = () => {
     setError("");
-    if (paso === "form") {
-      setPaso("bienvenida");
-    } else {
-      navigate("/");
-    }
+    navigate("/acceso");
   };
 
   const usarDemo = () => {
@@ -62,13 +56,27 @@ export default function LoginPage() {
 
     try {
       const { data } = await api.post("/auth/login", form);
-      if (rolVista === "admin" && data?.usuario?.rol !== "admin") {
+      const rolUsuario = String(data?.usuario?.rol || "").trim().toLowerCase();
+      const rutasPorRol = {
+        persona: "/persona",
+        fundacion: "/fundacion",
+        admin: "/admin",
+        administrador: "/admin",
+      };
+      const rutaDestino = rutasPorRol[rolUsuario];
+
+      if (!rutaDestino) {
+        setError("El backend devolvió un rol de usuario no reconocido.");
+        return;
+      }
+
+      if (rolVista === "admin" && !["admin", "administrador"].includes(rolUsuario)) {
         setError("Esta cuenta no tiene permisos de administrador.");
         return;
       }
       if (data?.token) localStorage.setItem("token", data.token);
       if (data?.usuario) localStorage.setItem("usuario", JSON.stringify(data.usuario));
-      navigate(data?.usuario?.rol === "admin" ? "/admin" : "/");
+      navigate(rutaDestino);
     } catch (err) {
       setError(err.response?.data?.mensaje || "No se pudo iniciar sesión.");
     } finally {
@@ -179,7 +187,7 @@ export default function LoginPage() {
             </button>
           </div>
           <span className="text-muted">¿No tienes cuenta? </span>
-          <Link to="/registro" className="pp-login-link fw-semibold text-decoration-none">Regístrate aquí</Link>
+          <Link to="/acceso" className="pp-login-link fw-semibold text-decoration-none">Regístrate aquí</Link>
         </div>
       </div>
     </div>
