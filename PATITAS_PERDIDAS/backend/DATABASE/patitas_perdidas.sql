@@ -25,10 +25,13 @@ CREATE TABLE fundacion (
     tel VARCHAR(15),
     correo VARCHAR(100),
     nom VARCHAR(80) NOT NULL,
+    tipo_fundacion VARCHAR(80),
+    estado VARCHAR(30) NOT NULL DEFAULT 'En revisión',
     red_s VARCHAR(255),
     mision VARCHAR(500),
     vision VARCHAR(500),
     PRIMARY KEY (id_fun),
+    UNIQUE KEY uq_fundacion_nit (nit),
     CONSTRAINT fk_fundacion_empleado
         FOREIGN KEY (id_emp) REFERENCES empleado(id_emp)
         ON UPDATE CASCADE ON DELETE RESTRICT
@@ -43,6 +46,7 @@ CREATE TABLE cliente (
     correo VARCHAR(100) NOT NULL,
     tel VARCHAR(15),
     fec_na DATE NULL,
+    localidad VARCHAR(50),
     PRIMARY KEY (id_cli),
     CONSTRAINT fk_cliente_empleado
         FOREIGN KEY (id_emp) REFERENCES empleado(id_emp)

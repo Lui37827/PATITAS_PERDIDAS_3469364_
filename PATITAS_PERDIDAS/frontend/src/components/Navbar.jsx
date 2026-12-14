@@ -36,9 +36,9 @@ export default function Navbar() {
             </NavLink>
             </li>
             <li className="nav-item">
-            <NavLink className="nav-link" to="/perdidas">
+            <button type="button" className="nav-link" disabled>
                 <i className="bi bi-search me-1"></i>Mascotas perdidas
-            </NavLink>
+            </button>
             </li>
             <li className="nav-item">
             <NavLink className="nav-link" to="/fundaciones">
@@ -58,10 +58,10 @@ export default function Navbar() {
         </ul>
 
         <div className="d-flex flex-wrap align-items-center gap-2">
-            <Link className="btn btn-sm btn-outline-light" to="/login">
+            <Link className="btn btn-sm btn-outline-light" to="/acceso">
             Iniciar sesión
             </Link>
-            <Link className="btn btn-sm btn-outline-light" to="/registro">
+            <Link className="btn btn-sm btn-outline-light" to="/acceso">
             <i className="bi bi-person-plus me-1"></i>Registrarse
             </Link>
             <Link className="btn btn-sm btn-light fw-semibold text-dark" to="/publicar">

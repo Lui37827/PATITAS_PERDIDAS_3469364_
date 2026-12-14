@@ -223,6 +223,39 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
   const filas = (key) => datos?.[key] || [];
   const refrescar = () => setIntento((actual) => actual + 1);
   const seccion = SECTIONS[seccionActiva];
+  const estadisticasPorTipo = [
+    { label: "Perdidas", value: resumen.mascotasPerdidas ?? 0 },
+    { label: "Adopciones", value: resumen.solicitudesAdopcion ?? 0 },
+    { label: "Eventos", value: resumen.eventosActivos ?? 0 },
+    { label: "Encontradas", value: resumen.mascotasEncontradas ?? 0 },
+    { label: "Adoptadas", value: resumen.adopcionesAprobadas ?? 0 },
+  ];
+  const pasoEscala = Math.max(2, Math.ceil(Math.max(...estadisticasPorTipo.map(({ value }) => value), 0) / 4));
+  const maxEscala = pasoEscala * 4;
+  const marcasEscala = Array.from({ length: 5 }, (_, indice) => maxEscala - pasoEscala * indice);
+  const resumenRapido = [
+    {
+      label: "Usuarios activos",
+      value: filas("clientes").filter((cliente) => (
+        !cliente.estado || ["activo", "activa"].includes(String(cliente.estado).toLowerCase())
+      )).length,
+    },
+    {
+      label: "Fundaciones activas",
+      value: filas("fundaciones").filter((fundacion) => {
+        const estado = estadosFundacion[fundacion.id] || fundacion.estado;
+        return !estado || ["activa", "activo"].includes(String(estado).toLowerCase());
+      }).length,
+    },
+    {
+      label: "Fundaciones en revisión",
+      value: filas("fundaciones").filter((fundacion) => (
+        String(fundacion.estado || "").toLowerCase() === "en revisión"
+      )).length,
+    },
+    { label: "Mascotas encontradas", value: resumen.mascotasEncontradas ?? 0 },
+    { label: "Adoptadas con éxito", value: resumen.adopcionesAprobadas ?? 0 },
+  ];
   const clientesFiltrados = useMemo(() => {
     const consulta = busquedaCliente.trim().toLowerCase();
     if (!consulta) return clientes;
@@ -335,10 +368,6 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                 {cargando ? "Cargando..." : "Actualizar datos"}
               </button>
             )}
-            <button type="button" onClick={refrescar} className="btn btn-sm pp-admin-refresh" disabled={cargando}>
-              <i className="bi bi-arrow-clockwise me-1"></i>
-              {cargando ? "Cargando..." : "Actualizar datos"}
-            </button>
           </div>
 
           {error && (
@@ -454,7 +483,6 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
 
           {!cargando && !error && seccion && (
             <section className={`card pp-admin-section border-0 p-3 p-md-4 ${seccionActiva === "perdidas" ? "pp-admin-pet-section" : ""}`}>
-            <section className="card pp-admin-section border-0 p-3 p-md-4">
               {seccionActiva === "clientes" ? (
                 <>
                   <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
@@ -604,50 +632,42 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
                     </>
                   ) : seccionActiva === "perdidas" ? (
                     <>
+                      <h2 className="h6 fw-bold mb-4">Mascotas perdidas</h2>
                       <div className="pp-admin-pet-list">
                         {filas("mascotasPerdidas").map((mascota) => {
                           const suspendida = estadosMascota[mascota.id] === "Suspendida";
                           return (
                             <article className="pp-admin-pet-row" key={mascota.id}>
-                              <div className="min-w-0">
-                                <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                  <span className={`badge pp-admin-status-active ${suspendida ? "pp-admin-status-suspended" : ""}`}>
-                                    {suspendida ? "Suspendida" : "Activa"}
-                                  </span>
-                      <h2 className="h6 fw-bold mb-4">Mascotas perdidas</h2>
-                      <div className="pp-admin-pet-list">
-                        {filas("mascotasPerdidas").map((mascota) => (
-                          <article className="pp-admin-pet-row" key={mascota.id}>
-                            <div className="d-flex align-items-center gap-3 min-w-0">
-                              <span className="pp-admin-pet-avatar-lg"><i className="bi bi-search-heart"></i></span>
-                              <div className="min-w-0">
-                                <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-                                  <span className="badge pp-admin-status-active">Activa</span>
-                                  <span className="extra-small text-muted">{mascota.especie || "Mascota"}</span>
+                              <div className="d-flex align-items-center gap-3 min-w-0">
+                                <span className="pp-admin-pet-avatar-lg">
+                                  <i className="bi bi-search-heart"></i>
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span className={`badge pp-admin-status-active ${suspendida ? "pp-admin-status-suspended" : ""}`}>
+                                      {suspendida ? "Suspendida" : "Activa"}
+                                    </span>
+                                    <span className="extra-small text-muted">{mascota.especie || "Mascota"}</span>
+                                  </div>
+                                  <div className="fw-bold text-truncate">{mascota.mascota || "Mascota reportada"}</div>
+                                  <div className="extra-small text-muted">
+                                    {mascota.barrio || mascota.localidad || "Bogotá"} · {mostrarFecha(mascota.fecha)}
+                                  </div>
                                 </div>
-                                <div className="fw-bold text-truncate">{mascota.mascota || "Mascota reportada"}</div>
-                                <div className="extra-small text-muted">{mascota.barrio || mascota.localidad || "Bogotá"} · {mostrarFecha(mascota.fecha)}</div>
-                              </div>
-                              <div className="d-flex gap-2 flex-shrink-0">
-                                <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
-                                <button
-                                  type="button"
-                                  className={`btn btn-sm pp-admin-action-danger-soft ${suspendida ? "active" : ""}`}
-                                  onClick={() => cambiarEstadoMascota(mascota.id)}
-                                >
-                                  {suspendida ? "Reactivar" : "Suspender"}
-                                </button>
+                                <div className="d-flex gap-2 flex-shrink-0">
+                                  <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
+                                  <button
+                                    type="button"
+                                    className={`btn btn-sm pp-admin-action-danger-soft ${suspendida ? "active" : ""}`}
+                                    onClick={() => cambiarEstadoMascota(mascota.id)}
+                                  >
+                                    {suspendida ? "Reactivar" : "Suspender"}
+                                  </button>
+                                </div>
                               </div>
                             </article>
                           );
                         })}
-                            </div>
-                            <div className="d-flex gap-2">
-                              <button type="button" className="btn btn-sm pp-admin-action-primary">Ver</button>
-                              <button type="button" className="btn btn-sm pp-admin-action-danger-soft">Suspender</button>
-                            </div>
-                          </article>
-                        ))}
                         {filas("mascotasPerdidas").length === 0 && (
                           <p className="text-muted small text-center py-4 mb-0">{SECTIONS.perdidas.empty}</p>
                         )}
@@ -667,19 +687,56 @@ export default function AdminDashboard({ usuario, onVolver, onLogout }) {
           )}
 
           {!cargando && !error && seccionActiva === "estadisticas" && (
-            <section className="card pp-admin-section border-0 p-3 p-md-4">
-              <h2 className="h6 fw-bold mb-3">Resumen de la plataforma</h2>
-              <div className="row g-3">
-                {STAT_CARDS.map((card) => (
-                  <div className="col-12 col-sm-6 col-xl-3" key={card.key}>
-                    <div className="border rounded-3 p-3 h-100">
-                      <div className="text-muted small">{card.label}</div>
-                      <div className="fs-4 fw-bold" style={{ color: card.color }}>{resumen[card.key] ?? 0}</div>
+            <div className="row g-4 pp-admin-statistics-layout">
+              <div className="col-12 col-xl-6">
+                <section className="card pp-admin-section border-0 p-3 p-md-4 h-100">
+                  <h2 className="h6 fw-bold mb-4">Por tipo de publicación</h2>
+                  <div className="pp-admin-statistics-chart" role="img" aria-label="Gráfico de publicaciones por tipo">
+                    <div className="pp-admin-statistics-scale" aria-hidden="true">
+                      {marcasEscala.map((marca) => <span key={marca}>{marca}</span>)}
+                    </div>
+                    <div className="pp-admin-statistics-plot">
+                      <div className="pp-admin-statistics-grid" aria-hidden="true">
+                        {marcasEscala.map((marca) => (
+                          <span
+                            key={marca}
+                            className="pp-admin-statistics-grid-line"
+                            style={{ bottom: `${(marca / maxEscala) * 100}%` }}
+                          ></span>
+                        ))}
+                      </div>
+                      <div className="pp-admin-statistics-bars">
+                        {estadisticasPorTipo.map(({ label, value }) => (
+                          <div className="pp-admin-statistics-bar-column" key={label}>
+                            <div
+                              className="pp-admin-statistics-bar"
+                              style={{ height: `${(value / maxEscala) * 100}%` }}
+                              title={`${label}: ${value}`}
+                            ></div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="pp-admin-statistics-labels">
+                        {estadisticasPorTipo.map(({ label }) => <span key={label}>{label}</span>)}
+                      </div>
                     </div>
                   </div>
-                ))}
+                </section>
               </div>
-            </section>
+              <div className="col-12 col-xl-6">
+                <section className="card pp-admin-section border-0 p-3 p-md-4 h-100">
+                  <h2 className="h6 fw-bold mb-3">Resumen rápido</h2>
+                  <div className="pp-admin-quick-stats">
+                    {resumenRapido.map(({ label, value }) => (
+                      <div className="pp-admin-quick-stat" key={label}>
+                        <span>{label}</span>
+                        <strong>{value}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
+            </div>
           )}
 
           {!cargando && !error && seccionActiva === "configuracion" && (

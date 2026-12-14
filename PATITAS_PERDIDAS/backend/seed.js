@@ -1,67 +1,190 @@
-// ============================================================
-// seed.js
-// Pertenece a: Clase 02 - Base de datos y backend
-// ------------------------------------------------------------
-// Script que se ejecuta UNA SOLA VEZ (o cada vez que quieras
-// reiniciar) para crear un usuario administrador de prueba
-// directamente desde JavaScript, encriptando su contraseña con
-// bcrypt antes de guardarla en MySQL.
-//
-// Se ejecuta con:  npm run seed   (desde la carpeta backend)
-// ============================================================
-
-// Libreria para encriptar la contraseña antes de guardarla
-const bcrypt = require('bcryptjs');
-// Pool de conexiones a MySQL (mismo que usa el resto del backend)
 const pool = require('./src/config/db');
-// Carga las variables de .env (datos del usuario semilla)
-require('dotenv').config();
+const { hashPassword } = require('./src/utils/password');
 
-// Funcion principal del script: crea el usuario administrador si no existe
-async function crearUsuarioAdmin() {
-  // Tomamos los datos del admin desde el .env para no dejarlos
-  // "quemados" en el codigo.
-  const nombre = process.env.SEED_ADMIN_NOMBRE || 'Administrador';
-  const email = process.env.SEED_ADMIN_EMAIL || 'admin@inventario.com';
-  const passwordPlano = process.env.SEED_ADMIN_PASSWORD || 'Admin123!';
+const CUENTAS_DEMO = [
+  {
+    tabla: 'cliente',
+    idColumna: 'id_cli',
+    correo: 'andres.silva@correo.com',
+    password: 'Cliente123*',
+    insert: {
+      idEmp: null,
+      nombre: 'Andrés',
+      apellido: 'Silva',
+      documento: 'DEMO-CLIENTE-001',
+      telefono: null,
+      fechaNacimiento: null,
+    },
+  },
+  {
+    tabla: 'empleado',
+    idColumna: 'id_emp',
+    correo: 'contacto@huellitacallejeras.org',
+    password: 'Admin123*',
+    rol: 'Director',
+    insert: {
+      nombre: 'Laura',
+      apellido: 'Sánchez',
+      documento: '2030303030',
+      telefono: '3104567890',
+    },
+  },
+  {
+    tabla: 'empleado',
+    idColumna: 'id_emp',
+    correo: 'mariana@huellitacallejeros.org',
+    password: 'Admin123*',
+    rol: 'Administrador',
+    insert: {
+      nombre: 'Mariana',
+      apellido: 'Administradora',
+      documento: 'DEMO-MARIANA-001',
+      telefono: null,
+    },
+  },
+];
 
-  try {
-    // Revisamos si ya existe un usuario con ese correo, para no
-    // duplicarlo cada vez que se corra el script.
-    const [existentes] = await pool.query('SELECT id FROM usuarios WHERE email = ?', [email]);
+async function verificarCredenciales(connection, cuenta) {
+  const [[resultado]] = await connection.query(
+    `SELECT password_salt IS NOT NULL AS tiene_sal,
+            SHA2(CONCAT(password_salt, ?), 256) = password_hash AS password_matches
+     FROM ${cuenta.tabla}
+     WHERE LOWER(correo) = LOWER(?)
+     LIMIT 1`,
+    [cuenta.password, cuenta.correo]
+  );
 
-    // bcrypt.hash("texto", saltRounds) genera un hash irreversible.
-    // saltRounds = 10 es un buen balance entre seguridad y velocidad.
-    const passwordEncriptada = await bcrypt.hash(passwordPlano, 10);
-
-    if (existentes.length > 0) {
-      await pool.query(
-        'UPDATE usuarios SET nombre = ?, password = ?, rol = ?, estado = 1 WHERE email = ?',
-        [nombre, passwordEncriptada, 'admin', email]
-      );
-      console.log(`Usuario administrador actualizado: ${email}`);
-      process.exit(0);
-    }
-
-    // Insertamos el usuario ya con la contraseña encriptada
-    await pool.query(
-      'INSERT INTO usuarios (nombre, email, password, rol, estado) VALUES (?, ?, ?, ?, ?)',
-      [nombre, email, passwordEncriptada, 'admin', 1]
-    );
-
-    // Mostramos en consola las credenciales en texto plano SOLO para que
-    // el estudiante las pueda copiar; en la base de datos ya quedaron encriptadas.
-    console.log('Usuario administrador creado con exito:');
-    console.log(`  Email:    ${email}`);
-    console.log(`  Password: ${passwordPlano} (guardada encriptada en la base de datos)`);
-    process.exit(0); // 0 = el script termino sin errores
-  } catch (error) {
-    // Si algo fallo (por ejemplo, MySQL apagado o tabla inexistente),
-    // lo mostramos en consola y terminamos con codigo de error.
-    console.error('Error creando el usuario administrador:', error);
-    process.exit(1); // 1 = el script termino CON errores
+  if (!resultado || Number(resultado.tiene_sal) !== 1 || Number(resultado.password_matches) !== 1) {
+    throw new Error(`No se pudo verificar el hash demo de ${cuenta.correo}.`);
   }
 }
 
-// Ejecutamos la funcion apenas se corre "node seed.js" / "npm run seed"
-crearUsuarioAdmin();
+async function guardarCuenta(connection, cuenta, usaTriggers) {
+  const [[existente]] = await connection.query(
+    `SELECT ${cuenta.idColumna} AS id
+     FROM ${cuenta.tabla}
+     WHERE LOWER(correo) = LOWER(?)
+     LIMIT 1`,
+    [cuenta.correo]
+  );
+  const { salt, hash } = hashPassword(cuenta.password);
+  const passwordGuardado = usaTriggers ? cuenta.password : hash;
+
+  if (existente) {
+    const campos = ['password_hash = ?'];
+    const parametros = [passwordGuardado];
+    if (cuenta.rol) {
+      campos.push('rol = ?');
+      parametros.push(cuenta.rol);
+    }
+    if (!usaTriggers) {
+      campos.push('password_salt = ?');
+      parametros.push(salt);
+    }
+    campos.push('intentos_fallidos = 0', 'bloqueado_hasta = NULL');
+    parametros.push(existente.id);
+
+    await connection.query(
+      `UPDATE ${cuenta.tabla}
+       SET ${campos.join(', ')}
+       WHERE ${cuenta.idColumna} = ?`,
+      parametros
+    );
+    return;
+  }
+
+  if (cuenta.tabla === 'cliente') {
+    const columnas = ['id_emp', 'nom', 'ape', 'doc', 'correo', 'tel', 'fec_na', 'password_hash'];
+    const valores = [
+      cuenta.insert.idEmp,
+      cuenta.insert.nombre,
+      cuenta.insert.apellido,
+      cuenta.insert.documento,
+      cuenta.correo,
+      cuenta.insert.telefono,
+      cuenta.insert.fechaNacimiento,
+      passwordGuardado,
+    ];
+    if (!usaTriggers) {
+      columnas.push('password_salt');
+      valores.push(salt);
+    }
+    await connection.query(
+      `INSERT INTO cliente (${columnas.join(', ')}) VALUES (${columnas.map(() => '?').join(', ')})`,
+      valores
+    );
+    return;
+  }
+
+  const columnas = ['nom', 'ape', 'doc', 'rol', 'tel', 'correo', 'password_hash'];
+  const valores = [
+    cuenta.insert.nombre,
+    cuenta.insert.apellido,
+    cuenta.insert.documento,
+    cuenta.rol,
+    cuenta.insert.telefono,
+    cuenta.correo,
+    passwordGuardado,
+  ];
+  if (!usaTriggers) {
+    columnas.push('password_salt');
+    valores.push(salt);
+  }
+  await connection.query(
+    `INSERT INTO empleado (${columnas.join(', ')}) VALUES (${columnas.map(() => '?').join(', ')})`,
+    valores
+  );
+}
+
+async function prepararCuentasDemo() {
+  let connection;
+  let transaccionIniciada = false;
+
+  try {
+    connection = await pool.getConnection();
+    await connection.beginTransaction();
+    transaccionIniciada = true;
+    const [triggers] = await connection.query('SHOW TRIGGERS');
+    const triggersPorNombre = new Map(triggers.map(({ Trigger, Statement }) => [
+      Trigger,
+      String(Statement).toLowerCase(),
+    ]));
+    const usaTriggers = ['cliente', 'empleado'].map((tabla) => {
+      const prefijo = `trg_${tabla}_before_`;
+      const insert = triggersPorNombre.has(`${prefijo}insert`);
+      const update = triggersPorNombre.has(`${prefijo}update`);
+
+      if (insert !== update) {
+        throw new Error(`Los triggers de contraseña de ${tabla} están incompletos.`);
+      }
+
+      const sentenciaUpdate = triggersPorNombre.get(`${prefijo}update`) || '';
+      if (insert && (!sentenciaUpdate.includes('new.password_salt') || !sentenciaUpdate.includes('old.password_salt'))) {
+        throw new Error(`Reaplica el trigger de actualización de contraseña para ${tabla}.`);
+      }
+
+      return [tabla, insert];
+    });
+    const triggersPorTabla = Object.fromEntries(usaTriggers);
+
+    for (const cuenta of CUENTAS_DEMO) {
+      await guardarCuenta(connection, cuenta, triggersPorTabla[cuenta.tabla]);
+      await verificarCredenciales(connection, cuenta);
+    }
+
+    await connection.commit();
+    transaccionIniciada = false;
+    console.log('Las cuentas demo de persona, fundación y administrador están listas.');
+  } catch (error) {
+    if (connection && transaccionIniciada) await connection.rollback();
+    throw error;
+  } finally {
+    if (connection) connection.release();
+    await pool.end();
+  }
+}
+
+prepararCuentasDemo().catch((error) => {
+  console.error('Error preparando las cuentas demo:', error.message);
+  process.exitCode = 1;
+});

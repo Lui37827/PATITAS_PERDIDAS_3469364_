@@ -18,6 +18,7 @@ require('dotenv').config();
 //importamos el router con los enhpoint de autenticacion (login y perfil)
 const authRoutes = require('./routes/auth.routes');
 const adminRoutes = require('./routes/admin.routes');
+const reportesRoutes = require('./routes/reportes.routes');
 //creamos la aplicacion de express 
 const app = express();
 //corst()permite que el frontend (que corre en otro puerto)
@@ -33,6 +34,7 @@ app.get('/',(req,rest)=>{
 //todas las rutas que empiecen con api/auth se resuelven en authroutes.js
 app.use('/api/auth',authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/reportes', reportesRoutes);
 // Middleware para rutas que no existen (404)
 app.use((req, res) => {
   res.status(404).json({ mensaje: 'ruta no encontrada' });

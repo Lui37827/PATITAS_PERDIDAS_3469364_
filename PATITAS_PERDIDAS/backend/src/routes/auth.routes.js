@@ -12,10 +12,12 @@ const router = express.Router();
 
 //Funciones controladas con la logica real de cada endpoint
 const { login, perfil } = require('../controllers/auth.controller');
+const { registrar } = require('../controllers/registro.controller');
 //middleware que protege rutas exigiendo un token jwt valido
 const verifyToken = require('../middlewares/verificarToken');
 //post /api/auth/login = iniciar sesion (ruta publica)
 router.post('/login', login);
+router.post('/register', registrar);
 
 //GET api/auth/perfil = devuelve los datos de usuario logueado
 //ruta protegida pasa primero por el verificarToken
